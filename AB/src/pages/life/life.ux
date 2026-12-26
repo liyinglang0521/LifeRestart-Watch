@@ -1,0 +1,527 @@
+<template>
+  <div class="page">
+    <div class="loading" if="{{ loading }}">
+      <text class="title">人生重开</text>
+      <text class="status">{{ loadText }}</text>
+      <progress class="bar" percent="{{ loadPct }}" />
+    </div>
+    <div class="run" if="{{ !loading }}">
+      <div class="headline"><text class="title">{{ age }} 岁</text><text class="chara" if="{{ charaName !== '' }}">{{ charaName }}</text></div>
+      <scroll class="story" scroll-y="true" id="story">
+        <div class="storyBody">
+          <text class="event g{{ grade }}">{{ text }}</text>
+          <text class="post" if="{{ post !== '' }}">{{ post }}</text>
+          <text class="effect" if="{{ eff !== '' }}">{{ eff }}</text>
+          <text class="achievement" if="{{ achText !== '' }}">{{ achText }}</text>
+        </div>
+      </scroll>
+      <text class="props">颜 {{ pCharm }} · 智 {{ pInt }} · 体 {{ pStr }} · 家 {{ pMny }} · 乐 {{ pSpr }}</text>
+      <div class="actions" if="{{ !ended }}">
+        <input class="primary" type="button" value="下一年" onclick="onTapNext" />
+        <div class="automatic"><text class="status">自动</text><switch checked="{{ auto }}" onchange="onAutoChange" /></div>
+      </div>
+      <input if="{{ ended }}" class="finish" type="button" value="查看结算" onclick="onFinish" />
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import loader from '../../common/scripts/loader.js'
+import session from '../../common/scripts/session.js'
+import game from '../../common/scripts/game.js'
+import diag from '../../common/scripts/diag.js'
+
+/**
+ * 加载哪些数据、按什么顺序读。
+ *
+ * 顺序有意为之：小的先读、最大的 events 放最后。
+ * loader 是**串行**读取的（一次只读一个文件），这样前面读完的字符串
+ * 尽早被回收，峰值只由单个文件决定，而不是四个文件同时存活。
+ */
+const DATA_NAMES = ['talents', 'achievements', 'age-index', 'events']
+const DATA_LABELS = ['天赋数据', '成就数据', '年份索引', '事件数据']
+
+/**
+ * 两次推进之间的最小间隔（毫秒）。
+ * 连续快速点击时，Vela 会按队列逐个派发点击事件，每次派发都完整跑一遍
+ * 推进逻辑，界面会卡住并一次性跳到最新状态。间隔内的点击直接丢弃。
+ */
+const MIN_TAP_GAP = 800
+
+/** 自动播放的推进间隔（毫秒） */
+const AUTO_INTERVAL = 1000
+
+/** 效果字段名 -> 中文（模块级常量，避免每次调用重建对象） */
+const EFFECT_NAMES = {
+  CHR: '颜值', INT: '智力', STR: '体质',
+  MNY: '家境', SPR: '快乐', LIF: '寿命'
+}
+
+export default {
+  private: {
+    age: 0,
+    /** 名人模式选的角色名；经典/开挂模式为空 */
+    charaName: '',
+    pCharm: 0, pInt: 0, pStr: 0, pMny: 0, pSpr: 0,
+    text: '',
+    post: '',
+    eff: '',
+    achText: '',
+    grade: 0,
+    auto: false,
+    ready: false,
+    loading: true,
+    loadText: '正在加载数据…',
+    /** 加载进度 0~100，驱动进度条宽度 */
+    loadPct: 0,
+    ended: false,
+    yearStatus: ''
+  },
+
+  /**
+   * 本页自己加载数据。
+   *
+   * 为什么不用模块级变量把数据从上一页传过来：Vela 的每个页面可能是
+   * 独立的 JS 上下文，跨页面共享模块实例并不可靠（这一点在项目早期
+   * 已经踩过一次，当时的症状是点「开始」后闪退回首页）。
+   * 所以每次进入本页都重新读数据 —— 这也保证了从任何入口进入都能工作。
+   */
+  onInit() {
+    // 本页面的设置快照（Vela 页面间不共享模块状态，必须各自读一次）
+    prefs.prepare()
+    this._destroyed = false
+    this._readingYear = false
+    this._busy = false
+    this._cooling = false
+    this._lastTap = 0
+    this._finishing = false
+    this._autoTimer = null
+
+
+    session.loadRun((run) => {
+      if (this._destroyed) return
+      if (!run || !run.alloc || !run.chosen) {
+        diag.record('life.noRun', new Error('run=' + JSON.stringify(run)))
+        prompt.showToast({ message: '会话已过期' })
+        router.replace({ uri: 'pages/index' })
+        return
+      }
+      this.charaName = run.charaName || ''
+      this.run = run
+      this.loadData()
+    })
+  },
+
+  /**
+   * 串行加载全部游戏数据，边读边更新进度条。
+   *
+   * 为什么要慢：Vela 快应用在瞬时内存峰值过高时会直接重启手表。
+   * 旧版全量年龄表已拆分；最大的开局文件仍是事件正文表（约 186 KiB）。
+   *
+   * 所以每读完一个文件后**真的等待**一段时间，让运行时有空闲做 GC，
+   * 而不是注释里说的"串行就够了、不用让帧" —— 实测证明那个优化会导致重启。
+   */
+  loadData() {
+    const out = {}
+    let i = 0
+    const self = this
+    const total = DATA_NAMES.length
+
+    self.loadPct = 0
+
+
+    const step = function () {
+      if (self._destroyed) return
+      if (i >= total) {
+        self.loadPct = 100
+
+        self.loadText = '准备开局…'
+        // 数据全部就绪后再等一帧，让 UI 把 100% 显示出来
+        setTimeout(function () { if (!self._destroyed) self.setup(out) }, 300)
+        return
+      }
+
+      const name = DATA_NAMES[i]
+      self.loadText = '加载' + DATA_LABELS[i] + ' (' + (i + 1) + '/' + total + ')'
+      i++
+
+      loader.load(name, function (data, err) {
+        if (self._destroyed) return
+        if (!data) {
+          diag.record('life.loadData', new Error(loader.describeError(err)))
+          prompt.showToast({ message: '数据加载失败' })
+          router.replace({ uri: 'pages/index' })
+          return
+        }
+        out[name] = data
+
+        // 进度：每读完一个文件推进一格（留 10% 给 setup）
+        const pct = Math.round((i / total) * 90)
+        self.loadPct = pct
+
+
+        // 关键：每个文件之间真的等一会儿，给 GC 回收上一个文件的机会。
+        // 300ms × 4 个文件 ≈ 1.2 秒，用户能接受，换来的是不重启。
+        setTimeout(step, 300)
+      })
+    }
+    step()
+  },
+
+  /** 数据就绪，开局 */
+  setup(data) {
+    diag.guard('life.setup', () => {
+      this.ageIndex = data['age-index']
+      delete data['age-index']
+      const repo = require('../../common/scripts/repo.js').createRepo(data)
+      this.repo = repo
+      session.loadProfile((profile) => {
+        if (this._destroyed) return
+        diag.guard('life.start', () => {
+          this.profile = profile
+          const r = game.startGame(repo, profile, this.run.alloc, this.run.chosen)
+          /*
+           * 开挂模式可以自己指定寿命。
+           *
+           * state.life 是「还能活几年」的计数器（引擎 createState 给的是 1），
+           * 小于 1 就判定死亡。开挂模式在属性页拨了寿命，这里覆盖上去。
+           * 经典模式 run 里没有 life 字段，保持引擎默认值不动。
+           */
+          if (typeof this.run.life === 'number' && this.run.life >= 1) {
+            r.state.life = this.run.life
+          }
+          this.state = r.state
+          this.ready = true
+          this.loading = false
+          // 先推进一年，让页面一进来就有内容
+          this.step()
+        }, () => {
+          router.replace({ uri: 'pages/index' })
+        })
+      })
+    }, () => {
+      router.replace({ uri: 'pages/index' })
+    })
+  },
+
+  onDestroy() {
+    this._destroyed = true
+    this.stopAuto()
+    this.clearCool()
+  },
+
+  onHide() {
+    this.stopAuto()
+  },
+
+  /** 清掉所有定时器 */
+  clearCool() {
+    if (this._coolTimer) {
+      clearTimeout(this._coolTimer)
+      this._coolTimer = null
+    }
+    if (this._autoTimer) {
+      clearTimeout(this._autoTimer)
+      this._autoTimer = null
+    }
+    this._cooling = false
+    this._busy = false
+  },
+
+  /** 手动推进一年 */
+  onTapNext() {
+    if (this.auto) this.stopAuto()
+    if (this.ended) {
+      if (this._finishing) return
+      this._finishing = true
+      this.onFinish()
+      return
+    }
+    if (!this.ready || this._busy || this._cooling || this._readingYear) return
+    this._busy = true
+    this._cooling = true
+    const self = this
+    this._coolTimer = setTimeout(function () {
+      self._cooling = false
+      self._busy = false
+    }, MIN_TAP_GAP)
+    this.step()
+  },
+
+  /** 推进一年，并把本年内容填到界面上 */
+  step(done) {
+    if (!this.ready || !this.state || this.ended || this._readingYear || this._destroyed) return
+    this._readingYear = true
+    const nextAge = this.state.props.current.age + 1
+    this.yearStatus = '正在读取 ' + nextAge + ' 岁…'
+    loader.loadYearPool(this.ageIndex, nextAge, (pool, err) => {
+      if (this._destroyed) return
+      try {
+        if (pool === null) throw new Error(loader.describeError(err))
+        this.yearStatus = ''
+        this.renderYear(pool)
+      } catch (error) {
+        this.stopAuto()
+        this.yearStatus = '推进失败，请点下一年重试'
+        diag.record('life.year', error)
+      } finally {
+        this._readingYear = false
+        if (done) done()
+      }
+    })
+  },
+
+  renderYear(pool) {
+    /*
+     * 结束判定不缓存在 this.ended 上。
+     *
+     * 原版 game.ts 的 next() 返回 end: s.life < 1 —— 那是【当年的瞬时快照】，
+     * 每次推进都重新算。只要复活事件把 life 加回来，下一年 end 就重新变 false。
+     * 原来这里用 this.ended 做单向锁，一旦置位就再也推不动，
+     * 表现就是「死而复生之后仍然被当成已结束」。
+     */
+    if (!this.ready || !this.state) return
+
+    const nr = game.nextYear(this.repo, this.state, this.profile, this.age, pool)
+    this.state = nr.state
+
+
+
+    const events = this.repo.events()
+    let maxGrade = 0
+    let firstText = ''
+    let firstPost = ''
+    let effectText = ''
+    for (let i = 0; i < nr.events.length; i++) {
+      const e = events.get ? events.get(nr.events[i]) : events[nr.events[i]]
+      if (!e) continue
+      const rec = this.toRecord(nr.age, e)
+      if (rec.grade > maxGrade) maxGrade = rec.grade
+      if (firstText === '') {
+        firstText = rec.text
+        firstPost = rec.post
+        effectText = rec.effectText
+      } else {
+        firstText = firstText + '\n' + rec.text
+        if (rec.post) firstPost = firstPost ? (firstPost + '\n' + rec.post) : rec.post
+        if (rec.effectText) effectText = effectText ? (effectText + '  ' + rec.effectText) : rec.effectText
+      }
+    }
+    const talents = this.repo.talents()
+    for (let i = 0; i < nr.talents.length; i++) {
+      const t = talents[nr.talents[i]]
+      if (!t) continue
+      const tag = '【' + t.name + '】生效'
+      firstText = firstText === '' ? tag : (firstText + '\n' + tag)
+    }
+    if (firstText === '') firstText = '这一年平平无奇。'
+
+    // 本年达成的成就（原版显示为 [成就] 名称）
+    const achText = this.buildAchText(nr.achievements)
+
+    this.text = firstText
+    this.post = firstPost
+    this.eff = effectText
+    this.achText = achText
+    this.grade = maxGrade
+
+
+
+    const c = this.state.props.current
+    this.age = c.age
+    this.pCharm = c.charm
+    this.pInt = c.intelligence
+    this.pStr = c.strength
+    this.pMny = c.money
+    this.pSpr = c.spirit
+
+    prefs.vibrate('short')
+
+    /*
+     * 结束标记每次推进都【重新赋值】，而不是只置 true。
+     *
+     * 因为 nr.end 是当年的瞬时快照：某年 life 掉到 0 时它是 true，
+     * 但若后续事件把 life 加回来（复活），它又会变回 false。
+     * 只置 true 不置 false 的话，死而复生之后按钮会一直停在「查看结算」。
+     */
+    this.ended = !!nr.end
+    if (this.ended) {
+      this.stopAuto()
+      this.clearCool()
+
+    }
+  },
+
+  /**
+   * 把本年触发的成就转成展示文本。
+   * 对应原版在日志里以 [成就] 前缀显示的做法。
+   */
+  buildAchText(ids) {
+    if (!ids || !ids.length) return ''
+    const achs = this.repo.achievements()
+    const parts = []
+    for (let i = 0; i < ids.length; i++) {
+      const a = achs[ids[i]]
+      if (!a) continue
+      parts.push('【成就·' + a.name + '】' + a.description)
+    }
+    return parts.join('\n')
+  },
+
+  /** 把事件对象转成展示用文本 */
+  toRecord(age, e) {
+    let text = e.event
+    if (e.format && this.state) {
+      const util = require('../../common/scripts/util.js')
+      const cur = this.state.props.current
+      text = util.format(text, function (k) {
+        const map = {
+          CHR: cur.charm, INT: cur.intelligence, STR: cur.strength,
+          MNY: cur.money, SPR: cur.spirit, AGE: cur.age
+        }
+        return map[k]
+      })
+    }
+    let effectText = ''
+    if (e.effect) {
+      const parts = []
+      const keys = Object.keys(e.effect)
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i]
+        if (k === 'AGE') continue
+        const v = e.effect[k]
+        parts.push((EFFECT_NAMES[k] || k) + (v > 0 ? '+' : '') + v)
+      }
+      effectText = parts.join('  ')
+    }
+    return {
+      age: age,
+      text: text,
+      post: e.postEvent || '',
+      effectText: effectText,
+      grade: typeof e.grade === 'number' ? e.grade : 0
+    }
+  },
+
+  /** 切换自动播放 */
+  onAutoChange(event) {
+    if (event.checked && !this.auto) this.startAuto()
+    else if (!event.checked && this.auto) this.stopAuto()
+  },
+
+  /**
+   * 开始自动播放。
+   * 用 setTimeout 自递归而不是 setInterval：后者按固定节拍触发，
+   * 一旦某次推进较慢，回调会堆积，表现为卡顿 + 连续震动 + 跳过年份。
+   */
+  startAuto() {
+    if (this.ended || !this.ready) return
+    this.auto = true
+
+    this.scheduleAuto()
+  },
+
+  scheduleAuto() {
+    if (!this.auto) return
+    const self = this
+    if (this._autoTimer) clearTimeout(this._autoTimer)
+    this._autoTimer = setTimeout(function () {
+      self._autoTimer = null
+      if (!self.auto) return
+      if (self.ended) { self.stopAuto(); return }
+      if (self._busy || self._cooling || self._readingYear) { self.scheduleAuto(); return }
+      self.step(function () { self.scheduleAuto() })
+    }, AUTO_INTERVAL)
+  },
+
+  stopAuto() {
+    this.auto = false
+
+    if (this._autoTimer) {
+      clearTimeout(this._autoTimer)
+      this._autoTimer = null
+    }
+  },
+
+  /** 进入结算页 */
+  onFinish() {
+    if (!this.state || !this.ended || this._saving) return
+    this._saving = true
+    this.stopAuto()
+    const self = this
+    session.loadRun((run) => {
+      const data = run || {}
+      data.age = self.state.props.current.age
+      data.lifeProps = {
+        age: self.state.props.highest.age,
+        charm: self.state.props.highest.charm,
+        intelligence: self.state.props.highest.intelligence,
+        strength: self.state.props.highest.strength,
+        money: self.state.props.highest.money,
+        spirit: self.state.props.highest.spirit
+      }
+      /*
+       * 按原版在【进入结算】这一步触发 SUMMARY 时机的成就。
+       *
+       * 对应原版 useGotoSummary： const result = summary(state, profile)
+       *   → trigger(Ao.Summary, state, profile)
+       *   → 返回总评分数 + 新解锁的成就
+       *
+       * 之前这一步从来没做过，所以「传奇人物 / 不可思议 / 大能者 /
+       * 无上存在 / 不祥之胎」这 5 个总评成就永远解锁不了。
+       */
+      let summaryState = self.state
+      let summaryScore = data.score
+      let summaryAchv = []
+      try {
+        const fg = game.finishGame(self.repo, self.state, self.profile)
+        summaryState = fg.state
+        summaryScore = fg.summary
+        // 开挂模式不结算成就收集：结果照常显示，但不带出本局解锁的成就
+        summaryAchv = data.cheat ? [] : (fg.achievements || [])
+      } catch (e) {
+        // 万一失败也不阻断结算，退回原来的算法
+        summaryScore = require('../../common/scripts/engine.js').summary(self.state)
+      }
+      data.score = summaryScore
+      data.chosen = data.chosen || []
+      // 本局收集到的事件与成就 —— 结算页要把它们并入存档，
+      // 否则「成就达成」「收集率」永远是 0（本局的收集结果丢了）。
+      data.runEvents = data.cheat ? [] : self.state.events.slice()
+      // 本局解锁的成就 = 生涯中累积的 + 结算时（SUMMARY 时机）新解锁的
+      data.runAchievements = data.cheat ? [] : summaryState.achievements.concat(summaryAchv).filter(function (v, i, a) { return a.indexOf(v) === i })
+      session.saveRun(data, () => {
+        router.replace({ uri: 'pages/summary' })
+      })
+    })
+  }
+}
+</script>
+
+
+<style>
+.page { width:100%; height:100%; align-items:center; justify-content:center; background-color:#10141e; }
+.run,.loading { width:352px; flex-direction:column; align-items:center; }
+.headline { width:352px; height:51px; align-items:center; justify-content:space-between; }
+.title { font-size:32px; font-weight:bold; color:#ffffff; }
+.chara { font-size:23px; color:#6ee2b4; }
+.story { width:352px; height:236px; flex-direction:column; background-color:#222a38; border-radius:18px; }
+.storyBody { width:352px; padding:16px; flex-direction:column; }
+.event { font-size:26px; color:#f1f4f8; }
+.g1 { color:#83baff; }
+.g2 { color:#d4a8ff; }
+.g3 { color:#ffd498; }
+.post,.effect,.achievement { margin-top:10px; font-size:23px; color:#c7d0dc; }
+.achievement { color:#6ee2b4; }
+.props { height:40px; font-size:22px; color:#ffffff; text-align:center; }
+.status { font-size:21px; color:#bbc9d9; text-align:center; }
+.bar { width:260px; margin-top:22px; stroke-width:12px; color:#6ee2b4; }
+.actions { width:352px; height:62px; margin-top:8px; justify-content:space-between; align-items:center; }
+.automatic { width:134px; justify-content:space-between; align-items:center; }
+.primary,.finish { height:58px; border-radius:16px; background-color:#285d53; color:#ffffff; font-size:25px; }
+.primary { width:196px; }
+.finish { width:352px; margin-top:8px; }
+</style>

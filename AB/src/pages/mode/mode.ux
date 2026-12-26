@@ -1,0 +1,166 @@
+<template>
+  <div class="page">
+
+    <!-- 标题 -->
+    <div class="head">
+      <text class="headTitle">重启人生</text>
+      <text class="headSub">选一种玩法</text>
+    </div>
+
+    <!-- 中段：三个模式按钮 -->
+    <div class="menu">
+      <div class="menuBtn">
+        <input type="button" class="menuAction" value="经典模式" onclick="onClassic" />
+        <text class="menuDesc classicDesc" onclick="onClassic">十连抽天赋，正常重开</text>
+      </div>
+      <div class="menuBtn3">
+        <input type="button" class="menuAction" value="名人模式" onclick="onCelebrity" />
+        <text class="menuDesc celebrityDesc" onclick="onCelebrity">扮演名人，自带天赋属性</text>
+      </div>
+      <div class="menuBtn2">
+        <input type="button" class="menuAction" value="开挂模式" onclick="onCheat" />
+        <text class="menuDesc cheatDesc" onclick="onCheat">天赋随便挑，属性随便加</text>
+      </div>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+
+export default {
+  private: {},
+
+  /** 经典模式：进入十连抽 */
+  onClassic() {
+    router.replace({ uri: 'pages/draw' })
+  },
+
+  /** 名人模式：进入抽名人页 */
+  onCelebrity() {
+    router.replace({ uri: 'pages/chara' })
+  },
+
+  /** 开挂模式：进入全天赋选择页 */
+  onCheat() {
+    router.replace({ uri: 'pages/cheat' })
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 80px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.headTitle {
+  font-size: 40px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.headSub {
+  font-size: 20px;
+  color: #7A7A88;
+  margin-top: 8px;
+}
+
+/* 中段：把三个模式按钮顶到屏幕正中 */
+.menu {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.menuBtn {
+  width: 364px;
+  height: 84px;
+  background-color: #3D7EFF;
+  border-radius: 22px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.menuAction {
+  width: 100%;
+  height: 48px;
+  background-color: rgba(0, 0, 0, 0);
+  font-size: 28px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.menuDesc {
+  width: 100%;
+  height: 32px;
+  font-size: 18px;
+  text-align: center;
+}
+.classicDesc { color: #D6E4FF; }
+.celebrityDesc { color: #F5D9A8; }
+.cheatDesc { color: #D8C4F5; }
+
+.menuBtn3 {
+  width: 364px;
+  height: 84px;
+  background-color: #1F2A3D;
+  border-radius: 22px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #F59E0B;
+  border-right-color: #F59E0B;
+  border-bottom-color: #F59E0B;
+  border-left-color: #F59E0B;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.menuBtn2 {
+  width: 364px;
+  height: 84px;
+  background-color: #2A1F3D;
+  border-radius: 22px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #A855F7;
+  border-right-color: #A855F7;
+  border-bottom-color: #A855F7;
+  border-left-color: #A855F7;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 100px; }
+  .headSub { font-size: 24px; }
+  .menuBtn { height: 106px; }
+  .menuBtn2 { height: 106px; }
+  .menuBtn3 { height: 106px; }
+  .menuAction { height: 62px; font-size: 32px; }
+  .menuDesc { height: 40px; font-size: 21px; }
+}
+</style>

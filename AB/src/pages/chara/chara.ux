@@ -1,0 +1,679 @@
+<template>
+  <div class="page">
+
+    <!-- 顶部：页码说明 + 抽到过的进度 -->
+    <div class="bar">
+      <text class="barTitle">选择角色</text>
+      <text class="barCount">已集 {{ drewCount }} / 100</text>
+    </div>
+
+    <!-- 独一无二的我：抽满 30 次后出现 -->
+    <div class="uniCard" if="{{ showUnique && !uniqueReady }}" onclick="onGenUnique">
+      <text class="uniName">独一无二的我</text>
+      <text class="uniHint">点此生成（随机属性 + 随机天赋）</text>
+    </div>
+    <div class="uniCardPicked" if="{{ showUnique && uniqueReady && uniquePicked }}">
+      <div class="cardBody">
+        <div class="charaHead">
+          <text class="charaName">独一无二的我</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps">{{ uniquePropsText }}</text>
+        <text class="charaTalents">{{ uniqueTalentsText }}</text>
+      </div>
+      <div class="sideBtns">
+        <input class="sideBtn sideBtnText" type="button" value="取消" onclick="onUnpickUnique" />
+        <input class="sideBtn2 sideBtnText" type="button" value="详情" onclick="onDetailUnique" />
+      </div>
+    </div>
+    <div class="uniCard" if="{{ showUnique && uniqueReady && !uniquePicked }}" onclick="onPickUnique">
+      <div class="charaHead">
+        <text class="charaName">独一无二的我</text>
+      </div>
+      <text class="charaProps">{{ uniquePropsText }}</text>
+      <text class="charaTalents">{{ uniqueTalentsText }}</text>
+    </div>
+
+    <!-- 三个名人卡片：选中态右侧带「取消 / 详情」两个按钮 -->
+    <div class="cardPicked" if="{{ has0 && picked0 }}">
+      <div class="cardBody">
+        <div class="charaHead">
+          <text class="charaName">{{ name0 }}</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps">{{ props0 }}</text>
+        <text class="charaTalents">{{ talents0 }}</text>
+      </div>
+      <div class="sideBtns">
+        <input class="sideBtn sideBtnText" type="button" value="取消" onclick="onUnpick0" />
+        <input class="sideBtn2 sideBtnText" type="button" value="详情" onclick="onDetail0" />
+      </div>
+    </div>
+    <div class="card c1" if="{{ has0 && !picked0 }}" onclick="onTap0">
+      <div class="charaHead">
+        <text class="charaName">{{ name0 }}</text>
+      </div>
+      <text class="charaProps">{{ props0 }}</text>
+      <text class="charaTalents">{{ talents0 }}</text>
+    </div>
+
+    <div class="cardPicked" if="{{ has1 && picked1 }}">
+      <div class="cardBody">
+        <div class="charaHead">
+          <text class="charaName">{{ name1 }}</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps">{{ props1 }}</text>
+        <text class="charaTalents">{{ talents1 }}</text>
+      </div>
+      <div class="sideBtns">
+        <input class="sideBtn sideBtnText" type="button" value="取消" onclick="onUnpick1" />
+        <input class="sideBtn2 sideBtnText" type="button" value="详情" onclick="onDetail1" />
+      </div>
+    </div>
+    <div class="card c1" if="{{ has1 && !picked1 }}" onclick="onTap1">
+      <div class="charaHead">
+        <text class="charaName">{{ name1 }}</text>
+      </div>
+      <text class="charaProps">{{ props1 }}</text>
+      <text class="charaTalents">{{ talents1 }}</text>
+    </div>
+
+    <div class="cardPicked" if="{{ has2 && picked2 }}">
+      <div class="cardBody">
+        <div class="charaHead">
+          <text class="charaName">{{ name2 }}</text>
+          <text class="charaMark">已选</text>
+        </div>
+        <text class="charaProps">{{ props2 }}</text>
+        <text class="charaTalents">{{ talents2 }}</text>
+      </div>
+      <div class="sideBtns">
+        <input class="sideBtn sideBtnText" type="button" value="取消" onclick="onUnpick2" />
+        <input class="sideBtn2 sideBtnText" type="button" value="详情" onclick="onDetail2" />
+      </div>
+    </div>
+    <div class="card c1" if="{{ has2 && !picked2 }}" onclick="onTap2">
+      <div class="charaHead">
+        <text class="charaName">{{ name2 }}</text>
+      </div>
+      <text class="charaProps">{{ props2 }}</text>
+      <text class="charaTalents">{{ talents2 }}</text>
+    </div>
+
+    <!-- 底部：都不是 + 开始新人生 -->
+    <div class="foot">
+      <input class="btnGhost btnGhostText" type="button" value="都不是" if="{{ !loading }}" onclick="onReroll" />
+      <div class="btnGhostOff" if="{{ loading }}">
+        <text class="btnGhostText">都不是</text>
+      </div>
+      <input class="btnMain btnMainText" type="button" value="开始新人生" if="{{ canStart }}" onclick="onStart" />
+      <div class="btnMainOff" if="{{ !canStart }}">
+        <text class="btnMainText">开始新人生</text>
+      </div>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="mask" if="{{ loading }}">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import loader from '../../common/scripts/loader.js'
+import diag from '../../common/scripts/diag.js'
+
+/** 累计抽多少次后解锁「独一无二的我」：UniqueLimit × charaCount = 10 × 3 */
+const UNIQUE_UNLOCK_TIMES = 10
+/** 名人总数（数据里是 100 个） */
+const CHARA_TOTAL = 100
+
+/**
+ * 把名人的 ABCD 属性转成中文展示。
+ * 数据里的键是 CHR/INT/STR/MNY，对应颜值/智力/体质/家境。
+ */
+function propsText(p) {
+  if (!p) return ''
+  return '颜 ' + (p.CHR || 0) + '  智 ' + (p.INT || 0) +
+         '  体 ' + (p.STR || 0) + '  家 ' + (p.MNY || 0)
+}
+
+export default {
+  /** 跨页面暂存：累计抽取次数与每个名人的抽取计数 */
+  private: {
+    has0: false, name0: '', props0: '', talents0: '', picked0: false,
+    has1: false, name1: '', props1: '', talents1: '', picked1: false,
+    has2: false, name2: '', props2: '', talents2: '', picked2: false,
+    showUnique: false,
+    uniqueReady: false,
+    uniquePicked: false,
+    uniquePropsText: '',
+    uniqueTalentsText: '',
+    drewCount: 0,
+    canStart: false,
+    loading: false,
+    loadText: '正在抽取…'
+  },
+
+  onInit() {
+    prefs.prepare()
+    this._unique = null
+    this._chosenId = null
+    this._tms = null
+    this.loading = true
+    this.loadText = '正在加载…'
+
+    diag.guard('chara.onInit', () => {
+      loader.loadAll(['talents', 'characters'], (data, err) => {
+        if (!data) {
+          diag.record('chara.loadData', new Error(loader.describeError(err)))
+          prompt.showToast({ message: '数据加载失败' })
+          router.replace({ uri: 'pages/index' })
+          return
+        }
+        diag.guard('chara.build', () => {
+          this.repo = require('../../common/scripts/repo.js').createRepo(data)
+          this.loading = false
+          this.reroll()
+        }, () => {
+          router.replace({ uri: 'pages/index' })
+        })
+      })
+    }, () => {
+      router.replace({ uri: 'pages/index' })
+    })
+  },
+
+  /** 抽一批新名人（「都不是」也走这里） */
+  reroll() {
+    const game = require('../../common/scripts/game.js')
+    const r = game.pullChara(this.repo, this._tms)
+    this._tms = r.times
+    this._list = r.characters
+    // 换一批时清掉上一批的选择
+    this._chosenId = null
+    this.uniquePicked = false
+
+    const chars = this.repo.characters()
+    const talents = this.repo.talents()
+    const self = this
+
+    for (let i = 0; i < 3; i++) {
+      const id = this._list[i]
+      const c = id ? chars[id] : null
+      const hasKey = ['has0', 'has1', 'has2'][i]
+      const nameKey = ['name0', 'name1', 'name2'][i]
+      const propsKey = ['props0', 'props1', 'props2'][i]
+      const talKey = ['talents0', 'talents1', 'talents2'][i]
+      const pickKey = ['picked0', 'picked1', 'picked2'][i]
+
+      self[hasKey] = !!c
+      self[nameKey] = c ? c.n : ''
+      self[propsKey] = c ? propsText(c.p) : ''
+      // 天赋列表转成名字，最多显示 5 个，多了加省略
+      let tname = ''
+      if (c && c.t) {
+        const parts = []
+        for (let k = 0; k < c.t.length && k < 5; k++) {
+          const t = talents[c.t[k]]
+          parts.push(t ? t.name : String(c.t[k]))
+        }
+        if (c.t.length > 5) parts.push('…')
+        tname = parts.join('、')
+      }
+      self[talKey] = tname
+      self[pickKey] = false
+    }
+
+    this.drewCount = Object.keys(this._tms.drawns || {}).length
+    this.showUnique = this._tms.times >= UNIQUE_UNLOCK_TIMES * 3
+    this.refresh()
+    prefs.vibrate('short')
+  },
+
+  /** 生成唯一角色 */
+  onGenUnique() {
+    const game = require('../../common/scripts/game.js')
+    this._unique = game.uniqueGenerate(this.repo)
+    this.uniqueReady = true
+    const talents = this.repo.talents()
+    this.uniquePropsText = propsText(this._unique.property)
+    const parts = []
+    for (let i = 0; i < this._unique.talent.length; i++) {
+      const t = talents[this._unique.talent[i]]
+      parts.push(t ? t.name : String(this._unique.talent[i]))
+    }
+    this.uniqueTalentsText = parts.join('、')
+    // 生成后自动选中它
+    this._chosenId = null
+    this.uniquePicked = true
+    this.refresh()
+    prefs.vibrate('short')
+  },
+
+  onPickUnique() {
+    this._chosenId = null
+    this.uniquePicked = !this.uniquePicked
+    this.refresh()
+    prefs.vibrate('short')
+  },
+
+  idAt(n) {
+    return this._list ? this._list[n] : null
+  },
+
+  tapAt(n) {
+    const id = this.idAt(n)
+    if (!id) return
+    // 再点一次取消
+    this._chosenId = (this._chosenId === id) ? null : id
+    this.uniquePicked = false
+    this.refresh()
+    prefs.vibrate('short')
+  },
+
+  onTap0() { this.tapAt(0) },
+  onTap1() { this.tapAt(1) },
+  onTap2() { this.tapAt(2) },
+
+  /**
+   * 取消选中。
+   *
+   * 选中态卡片右侧的「取消」按钮。原来整张卡可点、点一下就取消，
+   * 但玩家想「看详情」时也会误触取消，所以拆成两个明确的按钮。
+   */
+  unpickAt(n) {
+    const id = this.idAt(n)
+    if (!id) return
+    if (this._chosenId !== id) return
+    this._chosenId = null
+    this.refresh()
+    prefs.vibrate('short')
+  },
+
+  onUnpick0() { this.unpickAt(0) },
+  onUnpick1() { this.unpickAt(1) },
+  onUnpick2() { this.unpickAt(2) },
+
+  onUnpickUnique() {
+    if (!this.uniquePicked) return
+    this.uniquePicked = false
+    this.refresh()
+    prefs.vibrate('short')
+  },
+
+  /**
+   * 查看角色详情：跳到详情页。
+   *
+   * 详情页自己去读数据（Vela 页面间不共享模块状态），
+   * 所以这里只传 id；唯一角色没有 id，用 'unique' 标记，
+   * 并把生成结果通过 session 暂存键带过去。
+   */
+  detailAt(n) {
+    const id = this.idAt(n)
+    if (!id) return
+    router.push({
+      uri: 'pages/charadetail',
+      params: { charaId: String(id) }
+    })
+  },
+
+  onDetail0() { this.detailAt(0) },
+  onDetail1() { this.detailAt(1) },
+  onDetail2() { this.detailAt(2) },
+
+  onDetailUnique() {
+    // 唯一角色不是数据表里的条目，把生成结果存到 run 里带过去
+    const session = require('../../common/scripts/session.js')
+    session.saveRun({
+      unique: this._unique,
+      chara: true,
+      records: []
+    }, () => {
+      router.push({ uri: 'pages/charadetail', params: { charaId: 'unique' } })
+    })
+  },
+
+  /** 按当前选择刷新「已选」标记与开始按钮状态 */
+  refresh() {
+    const ids = this._list || []
+    this.picked0 = (ids[0] && this._chosenId === ids[0]) || false
+    this.picked1 = (ids[1] && this._chosenId === ids[1]) || false
+    this.picked2 = (ids[2] && this._chosenId === ids[2]) || false
+    this.canStart = !!this._chosenId || (this.uniquePicked && this.uniqueReady)
+  },
+
+  /** 都不是：重抽一批 */
+  onReroll() {
+    if (this.loading) return
+    this.reroll()
+  },
+
+  /**
+   * 开始新人生。
+   *
+   * 按原版 useCharaSubmit：
+   *   选名人 -> startChara(id)，用名人自带的属性和天赋
+   *   选唯一 -> startUnique(unique)
+   * 然后进属性分配页 —— 名人模式下【基础点数不给】，
+   * 只能分配天赋带来的附加点数（对应原版 usePoints 的 total = additional）。
+   */
+  onStart() {
+    if (!this.canStart) {
+      prompt.showToast({ message: '请先选择角色' })
+      return
+    }
+    const game = require('../../common/scripts/game.js')
+
+    let cfg
+    if (this.uniquePicked && this.uniqueReady) {
+      cfg = game.startUnique(this.repo, this._unique)
+    } else {
+      cfg = game.startChara(this.repo, this._chosenId)
+    }
+    if (!cfg) {
+      prompt.showToast({ message: '角色数据异常' })
+      return
+    }
+
+    // 天赋附加点数：名人的天赋里可能有「初始可用属性点±N」
+    const pick = game.applyPick(this.repo, cfg.talents)
+
+    router.replace({ uri: 'pages/alloc',
+      params: {
+        chosen: JSON.stringify(pick.talents),
+        extraPoints: String(pick.additionalPoints.points),
+        baseAlloc: JSON.stringify(cfg.alloc),
+                charaMode: '1',
+        charaName: cfg.name || ''
+      }
+    })
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.bar {
+  width: 364px;
+  height: 34px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.barTitle {
+  font-size: 22px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.barCount {
+  font-size: 18px;
+  color: #F59E0B;
+}
+
+/* 名人卡片 */
+.card {
+  width: 364px;
+  height: 72px;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  flex-direction: column;
+  padding-left: 12px;
+  padding-right: 12px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  margin-bottom: 7px;
+}
+/* 选中态卡片：左边内容 + 右边两个按钮 */
+.cardPicked {
+  width: 364px;
+  height: 86px;
+  background-color: #14532D;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #22C55E;
+  border-right-color: #22C55E;
+  border-bottom-color: #22C55E;
+  border-left-color: #22C55E;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 12px;
+  padding-right: 8px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  margin-bottom: 7px;
+}
+.cardBody {
+  width: 180px;
+  flex-direction: column;
+}
+.sideBtns {
+  width: 152px;
+  flex-direction: row;
+  justify-content: flex-end;
+  align-items: center;
+}
+.sideBtn {
+  width: 72px;
+  height: 42px;
+  background-color: #2A2A34;
+  border-radius: 21px;
+  margin-right: 8px;
+}
+.sideBtn2 {
+  width: 72px;
+  height: 42px;
+  background-color: #3D7EFF;
+  border-radius: 21px;
+}
+.sideBtnText {
+  font-size: 19px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 未选：金色描边 */
+.c1 {
+  background-color: #221A0E;
+  border-top-color: #F59E0B;
+  border-right-color: #F59E0B;
+  border-bottom-color: #F59E0B;
+  border-left-color: #F59E0B;
+}
+
+.charaHead {
+  width: 336px;
+  height: 24px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.charaName {
+  font-size: 21px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.charaMark {
+  font-size: 16px;
+  color: #22C55E;
+}
+.charaProps {
+  width: 336px;
+  height: 20px;
+  font-size: 16px;
+  color: #EDEDF0;
+}
+.charaTalents {
+  width: 336px;
+  height: 20px;
+  font-size: 16px;
+  color: #A0A0AE;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+/* 独一无二的我 */
+.uniCard {
+  width: 364px;
+  height: 68px;
+  background-color: #2A1F3D;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #A855F7;
+  border-right-color: #A855F7;
+  border-bottom-color: #A855F7;
+  border-left-color: #A855F7;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.uniCardPicked {
+  width: 364px;
+  height: 86px;
+  background-color: #3D1A66;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  border-top-color: #22C55E;
+  border-right-color: #22C55E;
+  border-bottom-color: #22C55E;
+  border-left-color: #22C55E;
+  flex-direction: row;
+  padding-left: 12px;
+  padding-right: 8px;
+  padding-top: 7px;
+  padding-bottom: 5px;
+  align-items: center;
+  margin-bottom: 7px;
+}
+.uniName {
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.uniHint {
+  font-size: 16px;
+  color: #D8C4F5;
+  margin-top: 4px;
+}
+
+/* 底部 */
+.foot {
+  width: 364px;
+  height: 54px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: auto;
+}
+.btnGhost {
+  width: 120px;
+  height: 54px;
+  background-color: #2A2A34;
+  border-radius: 27px;
+}
+.btnGhostOff {
+  width: 120px;
+  height: 54px;
+  background-color: #1A1A22;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+}
+.btnGhostText {
+  font-size: 21px;
+  color: #EDEDF0;
+  font-weight: bold;
+}
+.btnMain {
+  width: 234px;
+  height: 54px;
+  background-color: #3D7EFF;
+  border-radius: 27px;
+  margin-left: 10px;
+}
+.btnMainOff {
+  width: 234px;
+  height: 54px;
+  background-color: #24242C;
+  border-radius: 27px;
+  justify-content: center;
+  align-items: center;
+  margin-left: 10px;
+}
+.btnMainText {
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 加载遮罩 */
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 432px;
+  height: 514px;
+  background-color: #0E0E12;
+  justify-content: center;
+  align-items: center;
+}
+.maskText {
+  font-size: 24px;
+  color: #3D7EFF;
+  font-weight: bold;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .bar { height: 44px; }
+  .barCount { font-size: 21px; }
+  .card { height: 94px; }
+  .uniCard { height: 94px; }
+  .cardPicked { height: 102px; }
+  .uniCardPicked { height: 102px; }
+  .sideBtn { height: 56px; }
+  .sideBtn2 { height: 56px; }
+  .sideBtnText { font-size: 22px; }
+  .charaHead { height: 30px; width: 100%; }
+  .charaProps { width: 100%; height: 26px; font-size: 19px; lines: 1; text-overflow: ellipsis; }
+  .charaTalents { width: 100%; height: 26px; font-size: 19px; lines: 1; text-overflow: ellipsis; }
+  .charaMark { font-size: 19px; }
+  .uniHint { font-size: 19px; }
+  .foot { height: 64px; }
+  .btnMain { height: 64px; }
+  .btnMainOff { height: 64px; }
+  .btnGhost { height: 64px; }
+  .btnGhostOff { height: 64px; }
+  .mask { height: 617px; }
+}
+</style>

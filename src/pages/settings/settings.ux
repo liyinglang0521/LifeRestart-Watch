@@ -1,0 +1,178 @@
+<template>
+  <div class="page">
+
+    <div class="head">
+      <text class="headTitle">设置</text>
+    </div>
+
+    <!-- ==================== 屏幕常亮 ==================== -->
+    <div class="row">
+      <div class="rowLeft">
+        <text class="rowTitle">屏幕常亮</text>
+        <text class="rowDesc">开着的时候，屏幕不会自动息屏</text>
+      </div>
+
+      <switch class="settingSwitch" checked="{{ keepScreenOn }}" onchange="toggleKeepScreenOn"></switch>
+    </div>
+
+    <!-- ==================== 振动反馈 ==================== -->
+    <div class="row">
+      <div class="rowLeft">
+        <text class="rowTitle">振动反馈</text>
+        <text class="rowDesc">选择与成就达成时轻轻振一下</text>
+      </div>
+
+      <switch class="settingSwitch" checked="{{ vibrateOn }}" onchange="toggleVibrate"></switch>
+    </div>
+
+    <!-- ==================== 关于（设置项下面的按钮） ==================== -->
+    <input class="rowBtn rowTitle" type="button" value="关于 ›" onclick="onAbout" />
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import brightness from '@system.brightness'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+
+export default {
+  private: {
+    keepScreenOn: false,
+    vibrateOn: true
+  },
+
+  onInit() {
+    const self = this
+    prefs.load(function (p) {
+      self.keepScreenOn = p.keepScreenOn === true
+      self.vibrateOn = p.vibrateOn !== false
+    })
+  },
+
+  /**
+   * 屏幕常亮。
+   * 用 @system.brightness 的 setKeepScreenOn 接口。
+   * 设备不支持时把开关回滚，避免显示与实际不符。
+   */
+  applyKeepScreenOn(on) {
+    const self = this
+    try {
+      brightness.setKeepScreenOn({
+        keepScreenOn: on,
+        success: function () {
+          prompt.showToast({ message: on ? '已开启屏幕常亮' : '已关闭屏幕常亮' })
+        },
+        fail: function () {
+          // 设备不支持：把开关拨回去，别让界面显示成已开启
+          self.keepScreenOn = !on
+          prompt.showToast({ message: '这台设备不支持屏幕常亮' })
+        }
+      })
+    } catch (e) {
+      self.keepScreenOn = !on
+      prompt.showToast({ message: '这台设备不支持屏幕常亮' })
+    }
+  },
+
+  /** 点一下就立刻存，不做延迟、不等离开页面 */
+  toggleKeepScreenOn(e) {
+    const next = e.checked
+    if (next === this.keepScreenOn) return
+    this.keepScreenOn = next
+    prefs.save({ keepScreenOn: next })
+    this.applyKeepScreenOn(next)
+  },
+
+  toggleVibrate(e) {
+    if (e.checked === this.vibrateOn) return
+    this.vibrateOn = e.checked
+    prefs.save({ vibrateOn: this.vibrateOn })
+  },
+
+  onAbout() {
+    router.push({ uri: 'pages/about' })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 44px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.headTitle {
+  font-size: 32px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* ==================== 设置项 ==================== */
+.row {
+  width: 364px;
+  height: 92px;
+  background-color: #1A1A22;
+  border-radius: 18px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 18px;
+  padding-right: 16px;
+  margin-bottom: 10px;
+}
+.rowLeft {
+  width: 212px;
+  flex-direction: column;
+  justify-content: center;
+}
+.rowTitle {
+  font-size: 26px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.rowDesc {
+  width: 212px;
+  font-size: 15px;
+  color: #7A7A88;
+  margin-top: 6px;
+}
+
+.settingSwitch {
+  width: 86px;
+  height: 48px;
+  track-color: #22C55E;
+}
+
+/* ==================== 关于按钮（同款，多个箭头） ==================== */
+/* 关于：占满到底部（返回按钮已去掉，靠它收尾） */
+.rowBtn {
+  width: 364px;
+  height: 84px;
+  background-color: #1A1A22;
+  border-radius: 20px;
+  margin-top: auto;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 62px; }
+  .row { height: 116px; }
+  .rowTitle { font-size: 30px; }
+  .rowDesc { font-size: 20px; color: #B0B0BE; }
+  .rowBtn { height: 86px; }
+}
+</style>

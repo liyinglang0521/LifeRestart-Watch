@@ -1,0 +1,519 @@
+<template>
+  <div class="page">
+
+    <!-- 剩余点数 -->
+    <div class="head">
+      <text class="headTitle">分配属性</text>
+      <text class="headLeft">剩余 {{ pointsLeft }}</text>
+    </div>
+
+    <!--
+      可分配的四个属性（与原版一致：不含快乐）。
+
+      ⚠️ 这里刻意【不用】for 列表，改成四行静态模板。
+      原来的写法是 for="{{ attrs }}"，而 refresh() 每次都重建这个数组，
+      于是每点一下「+」都要整表重建 + 重新渲染四行卡片 ——
+      在手表上就是明显的卡顿（开挂页之所以流畅，正是因为它用五个独立字段，
+      点击时只改一个数字）。现在四个数值各自是独立字段，
+      点击只改那一个字段，Vela 只重绘那个 text。
+    -->
+    <div class="rows">
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">颜值</text>
+          <text class="attrHint">CHR</text>
+        </div>
+        <div class="rowRight">
+          <input type="button" class="stepBtn" value="−" onclick="onMinusCharm" />
+          <text class="attrVal">{{ charmVal }}</text>
+          <input type="button" class="stepBtn" value="+" onclick="onPlusCharm" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">智力</text>
+          <text class="attrHint">INT</text>
+        </div>
+        <div class="rowRight">
+          <input type="button" class="stepBtn" value="−" onclick="onMinusInt" />
+          <text class="attrVal">{{ intVal }}</text>
+          <input type="button" class="stepBtn" value="+" onclick="onPlusInt" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">体质</text>
+          <text class="attrHint">STR</text>
+        </div>
+        <div class="rowRight">
+          <input type="button" class="stepBtn" value="−" onclick="onMinusStr" />
+          <text class="attrVal">{{ strVal }}</text>
+          <input type="button" class="stepBtn" value="+" onclick="onPlusStr" />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="rowLeft">
+          <text class="attrName">家境</text>
+          <text class="attrHint">MNY</text>
+        </div>
+        <div class="rowRight">
+          <input type="button" class="stepBtn" value="−" onclick="onMinusMny" />
+          <text class="attrVal">{{ mnyVal }}</text>
+          <input type="button" class="stepBtn" value="+" onclick="onPlusMny" />
+        </div>
+      </div>
+    </div>
+
+    <!-- 快乐：固定 5 点，不可分配（原版规则） -->
+    <div class="rowFixed">
+      <div class="rowLeft">
+        <text class="attrName">快乐</text>
+        <text class="attrHint">SPR · 固定</text>
+      </div>
+      <text class="attrValFixed">{{ fixedSpirit }}</text>
+    </div>
+
+    <!-- 提示 -->
+    <text class="tip">{{ tipText }}</text>
+
+    <!-- 加载遮罩：点开始人生后显示，加载完再跳转 -->
+    <div class="mask" if="{{ loading }}">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+
+    <!-- 底部操作 -->
+    <div class="foot">
+      <input type="button" class="btnGhost" value="随机" onclick="onRandom" />
+      <input type="button" class="btnMain" value="开始人生" onclick="onStart" />
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import session from '../../common/scripts/session.js'
+import loader from '../../common/scripts/loader.js'
+import diag from '../../common/scripts/diag.js'
+
+/** 单项属性上限 */
+const ALLOC_LIMIT = 10
+/** 基础属性点 */
+const BASE_POINTS = 20
+/** 初始快乐 */
+const DEFAULT_SPIRIT = 5
+
+export default {
+  /** 由 router.push 的 params 注入 */
+  private: {
+    chosen: '[]',
+    extraPoints: '0',
+    /** 名人模式：角色自带的属性，JSON；经典模式为空串 */
+    baseAlloc: '',
+    /** 名人模式：角色名，带到生涯页显示 */
+    charaName: '',
+    /** 名人模式下不给基础点数 */
+    charaMode: '0',
+    pointsLeft: 0,
+    loading: false,
+    loadText: '',
+    tipText: '',
+    // 四个属性的显示值（名人自带 + 本次增量）。写成独立字段而不是数组：
+    // 点击时只改其中一个，Vela 只重绘那个数字
+    charmVal: 0,
+    intVal: 0,
+    strVal: 0,
+    mnyVal: 0,
+    /** 内部数值：本次分配的增量（不含名人自带值） */
+    v: { charm: 0, intelligence: 0, strength: 0, money: 0 },
+    fixedSpirit: 5
+  },
+
+  onInit() {
+    // 本页面的设置快照（Vela 页面间不共享模块状态，必须各自读一次）
+    prefs.prepare()
+    const isChara = this.charaMode === '1' || this.charaMode === 1
+    this.isChara = isChara
+
+    /*
+     * 名人模式（对应原版 hooks/alloc.ts 的 usePoints）：
+     *   isClassic ? base = points(20) : base = 名人自带属性
+     *   total     = isClassic ? points + additional : additional
+     * 也就是名人模式下【基础点数不参与分配】，只能分天赋带来的附加点数。
+     */
+    this.total = isChara ? (Number(this.extraPoints) || 0)
+                         : BASE_POINTS + (Number(this.extraPoints) || 0)
+
+    // 名人自带属性：作为展示的起始值，加在分配增量之上
+    let base = { charm: 0, intelligence: 0, strength: 0, money: 0 }
+    if (isChara && this.baseAlloc) {
+      try {
+        const b = JSON.parse(this.baseAlloc)
+        base = {
+          charm: b.charm || 0,
+          intelligence: b.intelligence || 0,
+          strength: b.strength || 0,
+          money: b.money || 0
+        }
+      } catch (e) { /* 解析失败就按 0 算 */ }
+    }
+    this.base = base
+    this.v = { charm: 0, intelligence: 0, strength: 0, money: 0 }
+    this.fixedSpirit = DEFAULT_SPIRIT
+    this.refresh()
+  },
+
+  refresh() {
+    // 快乐固定不参与分配，只统计四项
+    const used = this.v.charm + this.v.intelligence + this.v.strength + this.v.money
+    this.pointsLeft = this.total - used
+    /*
+     * 名人模式的单项上下限。
+     *
+     * 对应原版 hooks/alloc.ts 的 useAllocBefore：
+     *   isPositive = total >= 0
+     *   limit = isClassic ? allocate
+     *                     : min(ceil(|total| / 2), allocate) * (isPositive ? 1 : -1)
+     *
+     * 为什么需要：名人的天赋可能带负的附加点数（霍金、门捷列夫都是 -20），
+     * 这时候 total 是负数，玩家【必须把属性扣掉】才能凑够 0。
+     * 所以负数时单项范围是 [limit, 0]，正数时是 [0, limit]。
+     */
+    if (this.isChara) {
+      const t = this.total
+      this.isPositive = t >= 0
+      const mag = Math.min(Math.ceil(Math.abs(t) / 2), ALLOC_LIMIT)
+      this.limitMax = this.isPositive ? mag : 0
+      this.limitMin = this.isPositive ? 0 : -mag
+    } else {
+      this.isPositive = true
+      this.limitMax = ALLOC_LIMIT
+      this.limitMin = 0
+    }
+    /*
+     * 属性显示「名人自带 + 本次分配」两段之和：
+     * 名人模式下基础值来自角色，分配的是增量，玩家看到的应当是最终值。
+     */
+    const b = this.base || { charm: 0, intelligence: 0, strength: 0, money: 0 }
+    this.tipText = this.isChara
+      ? (this.total >= 0
+          ? '角色自带属性已计入；还能分配 ' + this.total + ' 点'
+          : '这个角色要扣 ' + (-this.total) + ' 点，把点数减到 0 才能开始')
+      : '单项上限 ' + ALLOC_LIMIT + ' 点；快乐固定 ' + DEFAULT_SPIRIT + ' 点，不可分配'
+    // 只更新四个数字。不重建数组 —— 数组一换引用，Vela 就要重绘整块列表，
+    // 在手表上按一下就卡一下（这就是「开挂流畅、普通卡顿」的根源）。
+    this.charmVal = b.charm + this.v.charm
+    this.intVal = b.intelligence + this.v.intelligence
+    this.strVal = b.strength + this.v.strength
+    this.mnyVal = b.money + this.v.money
+  },
+
+  /**
+   * 统一的加减实现。
+   *
+   * 为什么不用数组 + 下标：模板已经改成四行静态写死的行，
+   * 每行绑定一个独立的数字字段。点一下只改那一个字段，
+   * Vela 只重绘那一个 text —— 和开挂页完全一样的渲染量。
+   *
+   * 不写 this[key] = v 这种动态属性名赋值：Vela 的 ViewModel
+   * 依赖静态属性声明建立响应式追踪，动态属性名可能不刷新视图
+   * （ux-lint 也把这条列为禁止项）。所以这里显式写回四个字段。
+   */
+  bump(key, delta) {
+    const cur = {
+      charm: this.v.charm,
+      intelligence: this.v.intelligence,
+      strength: this.v.strength,
+      money: this.v.money
+    }
+    let nv = cur[key] + delta
+
+    // 先查点数：加的时候不能超过剩余点数
+    if (delta > 0) {
+      if (this.pointsLeft <= 0) {
+        prompt.showToast({ message: this.isChara && this.total < 0 ? '这个角色只能扣点数' : '没有剩余点数了' })
+        return
+      }
+      // 名人模式的单项上限可能比剩余点数小，两个都卡住
+      const room = Math.min(this.limitMax, cur[key] + this.pointsLeft)
+      if (nv > room) nv = room
+    } else {
+      if (nv < this.limitMin) nv = this.limitMin
+    }
+
+    if (nv === cur[key]) {
+      if (delta > 0 && this.v[key] >= this.limitMax) {
+        prompt.showToast({ message: '单项最多 ' + this.limitMax + ' 点' })
+      } else if (delta < 0) {
+        prompt.showToast({ message: '单项最多减到 ' + this.limitMin })
+      }
+      return
+    }
+
+    cur[key] = nv
+    this.v.charm = cur.charm
+    this.v.intelligence = cur.intelligence
+    this.v.strength = cur.strength
+    this.v.money = cur.money
+    prefs.vibrate('short')
+    this.refresh()
+  },
+
+  onPlusCharm() { this.bump('charm', 1) },
+  onMinusCharm() { this.bump('charm', -1) },
+  onPlusInt() { this.bump('intelligence', 1) },
+  onMinusInt() { this.bump('intelligence', -1) },
+  onPlusStr() { this.bump('strength', 1) },
+  onMinusStr() { this.bump('strength', -1) },
+  onPlusMny() { this.bump('money', 1) },
+  onMinusMny() { this.bump('money', -1) },
+
+  /**
+   * 随机分配。
+   *
+   * 正数时往四项上加点；负数时（名人自带负附加点）往四项上扣点。
+   * 两种都受 [limitMin, limitMax] 限制。
+   */
+  onRandom() {
+    const keys = ['charm', 'intelligence', 'strength', 'money']
+    this.v = { charm: 0, intelligence: 0, strength: 0, money: 0 }
+    const step = this.total >= 0 ? 1 : -1
+    let left = Math.abs(this.total)
+    let guard = 0
+    while (left > 0 && guard < 3000) {
+      guard++
+      const k = keys[Math.floor(Math.random() * keys.length)]
+      const nv = this.v[k] + step
+      if (nv > this.limitMax || nv < this.limitMin) continue
+      this.v[k] = nv
+      left--
+    }
+    this.refresh()
+  },
+
+/**
+   * 开始人生。
+   *
+   * 在这里**先把游戏数据全部加载好**，再跳转到生涯页。
+   * 这样做是为了把内存峰值从「页面切换的瞬间」挪到「本页的加载阶段」：
+   *   1. 本页已经渲染完成，没有页面销毁/创建叠加的开销；
+   *   2. 加载过程串行进行（一次只读一个文件），峰值只由单个文件决定；
+   *   3. 能给出进度反馈，用户知道在等什么。
+   * 加载好的数据放进 session 的内存态仓库，生涯页直接取用。
+   */
+  /**
+   * 开始人生。
+   *
+   * 只做两件事：把本局配置存进 storage，然后跳转到生涯页。
+   * 数据加载交给生涯页自己做 —— 因为 Vela 的页面可能是独立的 JS 上下文，
+   * 用模块级变量把数据传过去并不可靠（早期踩过：点开始后闪退回首页）。
+   */
+  onStart() {
+    if (this.loading) return
+    if (this.pointsLeft > 0) {
+      prompt.showToast({ message: '还有 ' + this.pointsLeft + ' 点未分配' })
+      return
+    }
+    let chosen = []
+    try { chosen = JSON.parse(this.chosen) } catch (e) { chosen = [] }
+    if (!chosen.length) {
+      prompt.showToast({ message: '会话已过期' })
+      router.replace({ uri: 'pages/index' })
+      return
+    }
+    this.loading = true
+    this.loadText = '正在进入…'
+    const self = this
+    /*
+     * 最终属性 = 名人自带值 + 本次分配值。
+     * 经典模式下 base 全是 0，所以等价于原来的行为。
+     */
+    const b = this.base || { charm: 0, intelligence: 0, strength: 0, money: 0 }
+    session.saveRun({
+      chosen: chosen,
+      /* 名人模式：把角色名带下去，生涯页顶部会显示 */
+      charaName: this.charaName || '',
+      alloc: {
+        charm: b.charm + this.v.charm,
+        intelligence: b.intelligence + this.v.intelligence,
+        strength: b.strength + this.v.strength,
+        money: b.money + this.v.money,
+        spirit: this.fixedSpirit
+      },
+      records: []
+    }, () => {
+      router.replace({ uri: 'pages/life' })
+    })
+  }
+}
+</script>
+
+<style>
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.headTitle {
+  font-size: 26px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.headLeft {
+  font-size: 22px;
+  color: #3D7EFF;
+  font-weight: bold;
+}
+
+.rows {
+  width: 364px;
+  flex-direction: column;
+}
+.row {
+  width: 364px;
+  height: 52px;
+  background-color: #1A1A22;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 10px;
+  margin-bottom: 8px;
+}
+/* 快乐行：固定值，无加减按钮 */
+.rowFixed {
+  width: 364px;
+  height: 48px;
+  background-color: #14141A;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 14px;
+  margin-bottom: 6px;
+}
+.attrValFixed {
+  font-size: 23px;
+  color: #7A7A88;
+  font-weight: bold;
+}
+
+.rowLeft {
+  flex-direction: column;
+}
+.attrName {
+  font-size: 22px;
+  color: #EDEDF0;
+}
+.attrHint {
+  font-size: 15px;
+  color: #5A5A66;
+}
+.rowRight {
+  flex-direction: row;
+  align-items: center;
+}
+.stepBtn {
+  width: 40px;
+  height: 40px;
+  background-color: #2A2A34;
+  border-radius: 20px;
+  font-size: 24px;
+  color: #FFFFFF;
+}
+.attrVal {
+  width: 38px;
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+  text-align: center;
+}
+
+.tip {
+  width: 364px;
+  font-size: 17px;
+  color: #5A5A66;
+  margin-top: 2px;
+}
+
+/* 加载遮罩：盖住整页，避免加载期间误触 */
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 432px;
+  height: 514px;
+  background-color: #0E0E12;
+  justify-content: center;
+  align-items: center;
+}
+.maskText {
+  font-size: 24px;
+  color: #3D7EFF;
+  font-weight: bold;
+}
+
+.foot {
+  width: 364px;
+  height: 64px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: 10px;
+}
+.btnGhost {
+  width: 110px;
+  height: 64px;
+  background-color: #24242C;
+  border-radius: 32px;
+  font-size: 22px;
+  color: #EDEDF0;
+}
+.btnMain {
+  width: 244px;
+  height: 64px;
+  background-color: #3D7EFF;
+  border-radius: 32px;
+  margin-left: 10px;
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 54px; }
+  .row { height: 68px; }
+  .rowFixed { height: 58px; }
+  .attrName { font-size: 25px; }
+  .attrHint { font-size: 18px; color: #A1A1AF; }
+  .stepBtn { width: 58px; height: 56px; border-radius: 28px; }
+  .attrVal { width: 56px; font-size: 26px; }
+  .tip { font-size: 20px; }
+  .foot { height: 70px; }
+  .btnGhost { height: 70px; }
+  .btnMain { height: 70px; }
+  .mask { height: 617px; }
+}
+</style>

@@ -1,0 +1,41 @@
+<script>
+/**
+ * 应用级别的配置，供所有页面公用。
+ * 编译时会向本文件注入 manifest 配置，请勿删除本文件。
+ */
+
+import brightness from '@system.brightness'
+import prefs from './common/scripts/prefs.js'
+
+/** 把「屏幕常亮」设置同步给系统（设备不支持就静默忽略） */
+function setKeepScreenOn(on) {
+  try {
+    brightness.setKeepScreenOn({
+      keepScreenOn: !!on,
+      success: function () {},
+      fail: function () {}
+    })
+  } catch (e) { /* 设备不支持就忽略 */ }
+}
+
+export default {
+  /**
+   * 应用启动时读一次设置。
+   *
+   * 这里做两件事，都必须放在应用级入口：
+   *   1. 屏幕常亮同步给系统 —— 它是应用级效果，放这儿全局生效，
+   *      不用每个页面各写一遍；
+   *   2. 把设置读进 prefs.js 的内存快照 —— 振动开关要靠它同步判断，
+   *      否则用户没进过设置页时快照是空的。
+   *
+   * 读逻辑统一走 prefs.load()，不在本文件另写一套 ——
+   * 之前这里自己读 storage 且写错了字段名（data.value），
+   * 导致常亮设置读不出来。
+   */
+  onCreate() {
+    prefs.load(function (p) {
+      setKeepScreenOn(p.keepScreenOn === true)
+    })
+  }
+}
+</script>

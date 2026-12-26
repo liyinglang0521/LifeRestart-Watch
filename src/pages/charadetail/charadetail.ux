@@ -1,0 +1,571 @@
+<template>
+  <div class="page">
+
+    <!-- 角色名 -->
+    <div class="head">
+      <text class="headName">{{ charaName }}</text>
+    </div>
+
+    <!-- 四项属性 -->
+    <div class="props">
+      <div class="propRow">
+        <text class="propName">颜值</text>
+        <text class="propVal">{{ charm }}</text>
+      </div>
+      <div class="propRow">
+        <text class="propName">智力</text>
+        <text class="propVal">{{ intelligence }}</text>
+      </div>
+      <div class="propRow">
+        <text class="propName">体质</text>
+        <text class="propVal">{{ strength }}</text>
+      </div>
+      <div class="propRow">
+        <text class="propName">家境</text>
+        <text class="propVal">{{ money }}</text>
+      </div>
+    </div>
+
+    <!-- 天赋列表：名字 + 稀有度 + 简介，按稀有度着色 -->
+    <text class="secTitle">所带天赋</text>
+
+    <!--
+      颜色由「这一行自己的天赋稀有度」决定，不再是「第几行固定什么颜色」。
+      那样天赋一多必然撞色，看着就像等级错了。
+
+      ⚠️ 项目约定禁止把 class 写成插值（lint 会直接扫源码文本，注释里也不行），
+      所以这里用四组静态类名 × 五个位置的组合：每行复制 4 份
+      （t0 灰 / t1 蓝 / t2 紫 / t3 橙），用 item.g 短路判断只渲染一份。
+      判断顺序从高稀有度往低排，命中即止。
+    -->
+    <div class="tRow t3" if="{{ talents[0] && talents[0].g === 3 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div class="tRow t2" if="{{ talents[0] && talents[0].g === 2 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div class="tRow t1" if="{{ talents[0] && talents[0].g === 1 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div class="tRow t0" if="{{ talents[0] && talents[0].g === 0 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[0].name }}</text>
+        <text class="tGrade">{{ talents[0].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[0].desc }}</text>
+    </div>
+    <div class="tRow t3" if="{{ talents[1] && talents[1].g === 3 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div class="tRow t2" if="{{ talents[1] && talents[1].g === 2 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div class="tRow t1" if="{{ talents[1] && talents[1].g === 1 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div class="tRow t0" if="{{ talents[1] && talents[1].g === 0 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[1].name }}</text>
+        <text class="tGrade">{{ talents[1].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[1].desc }}</text>
+    </div>
+    <div class="tRow t3" if="{{ talents[2] && talents[2].g === 3 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div class="tRow t2" if="{{ talents[2] && talents[2].g === 2 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div class="tRow t1" if="{{ talents[2] && talents[2].g === 1 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div class="tRow t0" if="{{ talents[2] && talents[2].g === 0 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[2].name }}</text>
+        <text class="tGrade">{{ talents[2].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[2].desc }}</text>
+    </div>
+    <div class="tRow t3" if="{{ talents[3] && talents[3].g === 3 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div class="tRow t2" if="{{ talents[3] && talents[3].g === 2 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div class="tRow t1" if="{{ talents[3] && talents[3].g === 1 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div class="tRow t0" if="{{ talents[3] && talents[3].g === 0 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[3].name }}</text>
+        <text class="tGrade">{{ talents[3].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[3].desc }}</text>
+    </div>
+    <div class="tRow t3" if="{{ talents[4] && talents[4].g === 3 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div class="tRow t2" if="{{ talents[4] && talents[4].g === 2 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div class="tRow t1" if="{{ talents[4] && talents[4].g === 1 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+    <div class="tRow t0" if="{{ talents[4] && talents[4].g === 0 }}">
+      <div class="tHead">
+        <text class="tName">{{ talents[4].name }}</text>
+        <text class="tGrade">{{ talents[4].gradeName }}</text>
+      </div>
+      <text class="tDesc">{{ talents[4].desc }}</text>
+    </div>
+
+    <!-- 天赋太多时：翻页 -->
+    <div class="nav" if="{{ pageCount > 1 }}">
+      <input class="navBtn navText" type="button" value="上一页" if="{{ canPrev }}" onclick="onPrev" />
+      <div class="navSpace" if="{{ !canPrev }}"></div>
+      <text class="pageInfo">{{ pageIndex + 1 }}/{{ pageCount }}</text>
+      <input class="navBtn navText" type="button" value="下一页" if="{{ canNext }}" onclick="onNext" />
+      <div class="navSpace" if="{{ !canNext }}"></div>
+    </div>
+
+    <!-- 底部：返回 -->
+    <div class="foot">
+      <input class="btnBack btnBackText" type="button" value="返回" onclick="onBack" />
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="mask" if="{{ loading }}">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import loader from '../../common/scripts/loader.js'
+import session from '../../common/scripts/session.js'
+import diag from '../../common/scripts/diag.js'
+
+/** 稀有度名称（白/蓝/紫/橙） */
+const GRADE_NAMES = ['普通', '稀有', '史诗', '传说']
+/** 稀有度 -> 颜色类名（样式表里的 .t0 / .t1 / .t2 / .t3） */
+const GRADE_CLASS = ['t0', 't1', 't2', 't3']
+/** 一页显示几个天赋 */
+const PER_PAGE = 5
+
+export default {
+  /** 由 router.push 的 params 注入 */
+  private: {
+    charaId: '',
+    charaName: '',
+    charm: 0,
+    intelligence: 0,
+    strength: 0,
+    money: 0,
+    // 当前页的天赋行：{ name, desc, gradeName, g, cls }
+    // 每项自带颜色类名，模板只绑定 item.cls
+    talents: [],
+    pageIndex: 0,
+    pageCount: 1,
+    canPrev: false,
+    canNext: false,
+    loading: true,
+    loadText: '正在加载…'
+  },
+
+  onInit() {
+    prefs.prepare()
+    diag.guard('charadetail.onInit', () => {
+      loader.loadAll(['talents', 'characters'], (data, err) => {
+        if (!data) {
+          diag.record('charadetail.loadData', new Error(loader.describeError(err)))
+          prompt.showToast({ message: '数据加载失败' })
+          router.back()
+          return
+        }
+        diag.guard('charadetail.build', () => {
+          this.repo = require('../../common/scripts/repo.js').createRepo(data)
+          this.build()
+        }, () => {
+          router.back()
+        })
+      })
+    }, () => {
+      router.back()
+    })
+  },
+
+  /**
+   * 组装详情内容。
+   *
+   * 两种来源：
+   *   charaId === 'unique' -> 从 session 的 run 里取随机生成的角色
+   *   其它                 -> 从 characters 数据表里按 id 取
+   */
+  build() {
+    const talents = this.repo.talents()
+    const self = this
+
+    const apply = function (name, prop, ids) {
+      self.charaName = name
+      self.charm = prop.charm || 0
+      self.intelligence = prop.intelligence || 0
+      self.strength = prop.strength || 0
+      self.money = prop.money || 0
+      self.list = ids
+      self.pageIndex = 0
+      self.pageCount = Math.max(1, Math.ceil(ids.length / PER_PAGE))
+      self.loading = false
+      self.renderPage()
+    }
+
+    if (this.charaId === 'unique') {
+      session.loadRun((run) => {
+        const u = run && run.unique
+        if (!u) {
+          prompt.showToast({ message: '会话已过期' })
+          router.back()
+          return
+        }
+        const p = u.property || {}
+        apply('独一无二的我', {
+          charm: p.CHR, intelligence: p.INT,
+          strength: p.STR, money: p.MNY
+        }, (u.talent || []).slice())
+      })
+      return
+    }
+
+    const c = this.repo.characters()[this.charaId]
+    if (!c) {
+      prompt.showToast({ message: '角色不存在' })
+      router.back()
+      return
+    }
+    const p = c.p || {}
+    apply(c.n, {
+      charm: p.CHR, intelligence: p.INT,
+      strength: p.STR, money: p.MNY
+    }, (c.t || []).slice())
+  },
+
+  /**
+   * 把当前页的天赋堆成一个数组赋给 talents。
+   *
+   * 为什么用数组而不是 t0..t3 这种扁平字段：
+   *  1. 扁平字段是按「第几行」定的，颜色就成了「第几行什么色」，
+   *     跟天赋本身的稀有度无关 —— 天赋一多必然撞色，看起来像等级错了。
+   *     现在每一项自带 cls（t0 灰 / t1 蓝 / t2 紫 / t3 橙），颜色跟着天赋走。
+   *  2. Vela 的 for 列表只在数组换引用时重渲染，所以这里每次
+   *     重建整个数组再赋值，换页和翻页都能正确刷新。
+   *
+   * 不要用内联 style 传颜色：真机上 style 绑定不生效，只能给静态类名。
+   */
+  renderPage() {
+    const talents = this.repo.talents()
+    const start = this.pageIndex * PER_PAGE
+    const list = this.list || []
+    const rows = []
+
+    for (let i = 0; i < PER_PAGE; i++) {
+      const id = list[start + i]
+      const t = id !== undefined ? talents[id] : null
+      if (!t) continue
+      const gr = typeof t.grade === 'number' ? t.grade : 0
+      rows.push({
+        name: t.name,
+        desc: t.description,
+        gradeName: GRADE_NAMES[gr] || '普通',
+        g: gr,
+        cls: GRADE_CLASS[gr] || GRADE_CLASS[0]
+      })
+    }
+
+    this.talents = rows
+    this.canPrev = this.pageIndex > 0
+    this.canNext = this.pageIndex < this.pageCount - 1
+  },
+
+  onPrev() {
+    if (this.pageIndex <= 0) return
+    this.pageIndex = this.pageIndex - 1
+    this.renderPage()
+  },
+
+  onNext() {
+    if (this.pageIndex >= this.pageCount - 1) return
+    this.pageIndex = this.pageIndex + 1
+    this.renderPage()
+  },
+
+  onBack() {
+    router.back()
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+/* 角色名 */
+.head {
+  width: 364px;
+  height: 48px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.headName {
+  font-size: 34px;
+  color: #F59E0B;
+  font-weight: bold;
+}
+
+/* 四项属性：一行两个 */
+.props {
+  width: 364px;
+  height: 46px;
+  background-color: #1A1A22;
+  border-radius: 14px;
+  flex-direction: row;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 8px;
+  margin-bottom: 8px;
+}
+.propRow {
+  width: 84px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.propName {
+  font-size: 16px;
+  color: #A0A0AE;
+}
+.propVal {
+  font-size: 20px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+.secTitle {
+  width: 364px;
+  height: 26px;
+  font-size: 19px;
+  color: #7A7A88;
+  margin-bottom: 4px;
+}
+
+/* 天赋条目：按稀有度整块着色 */
+.tRow {
+  width: 364px;
+  height: 42px;
+  border-radius: 12px;
+  border-left-width: 4px;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 12px;
+  padding-right: 10px;
+  margin-bottom: 5px;
+}
+.t0 {
+  background-color: #22222A;
+  border-left-color: #55555F;
+}
+.t1 {
+  background-color: #16305C;
+  border-left-color: #3D7EFF;
+}
+.t2 {
+  background-color: #3D1A66;
+  border-left-color: #A855F7;
+}
+.t3 {
+  background-color: #663D0A;
+  border-left-color: #F59E0B;
+}
+.tHead {
+  width: 336px;
+  height: 22px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.tName {
+  font-size: 20px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.tGrade {
+  font-size: 15px;
+  color: #C8C8D0;
+}
+.tDesc {
+  width: 336px;
+  height: 20px;
+  font-size: 16px;
+  color: #C8C8D0;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+/* 翻页 */
+.nav {
+  width: 364px;
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: auto;
+}
+.navBtn {
+  width: 100px;
+  height: 44px;
+  background-color: #2A2A34;
+  border-radius: 22px;
+}
+.navSpace {
+  width: 100px;
+  height: 44px;
+}
+.navText {
+  font-size: 19px;
+  color: #EDEDF0;
+}
+.pageInfo {
+  font-size: 20px;
+  color: #EDEDF0;
+  font-weight: bold;
+}
+
+/* 底部返回 */
+.foot {
+  width: 364px;
+  height: 50px;
+  margin-top: 8px;
+}
+.btnBack {
+  width: 364px;
+  height: 50px;
+  background-color: #3D7EFF;
+  border-radius: 27px;
+}
+.btnBackText {
+  font-size: 22px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 加载遮罩 */
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 432px;
+  height: 514px;
+  background-color: #0E0E12;
+  justify-content: center;
+  align-items: center;
+}
+.maskText {
+  font-size: 24px;
+  color: #3D7EFF;
+  font-weight: bold;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 48px; margin-bottom: 2px; }
+  .props { height: 52px; margin-bottom: 4px; }
+  .secTitle { margin-bottom: 2px; }
+  .propName { font-size: 19px; }
+  .propVal { font-size: 22px; }
+  .tRow { height: 54px; margin-bottom: 2px; }
+  .tHead { height: 28px; }
+  .tName { font-size: 22px; }
+  .tGrade { font-size: 18px; }
+  .tDesc { height: 26px; font-size: 19px; }
+  .nav { height: 54px; }
+  .navBtn { height: 54px; }
+  .navSpace { height: 54px; }
+  .navText { font-size: 22px; }
+  .foot { height: 60px; }
+  .btnBack { height: 60px; }
+  .mask { height: 617px; }
+}
+</style>

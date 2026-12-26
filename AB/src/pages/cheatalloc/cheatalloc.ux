@@ -1,0 +1,418 @@
+<template>
+  <div class="page">
+
+    <!-- 顶部：左边标题，右边寿命加减（寿命只有 ±1，不占一整行） -->
+    <div class="head">
+      <div class="headLeft">
+        <text class="headTitle">分配属性</text>
+        <text class="headSub">想加多少加多少</text>
+      </div>
+      <div class="lifeBox">
+        <text class="lifeLabel">寿命</text>
+        <input type="button" class="lifeBtn" value="−" onclick="onMinusLife" />
+        <text class="lifeVal">{{ life }}</text>
+        <input type="button" class="lifeBtn" value="+" onclick="onPlusLife" />
+      </div>
+    </div>
+
+    <!-- 每行：属性名 + −10 − 数值 + +10 -->
+    <div class="row">
+      <text class="attrName">颜值</text>
+      <div class="ops">
+        <input type="button" class="stepBtn" value="−10" onclick="onMinus10Charm" />
+        <input type="button" class="stepBtn" value="−" onclick="onMinusCharm" />
+        <text class="attrVal">{{ charm }}</text>
+        <input type="button" class="stepBtn" value="+" onclick="onPlusCharm" />
+        <input type="button" class="stepBtn" value="+10" onclick="onPlus10Charm" />
+      </div>
+    </div>
+
+    <div class="row">
+      <text class="attrName">智力</text>
+      <div class="ops">
+        <input type="button" class="stepBtn" value="−10" onclick="onMinus10Int" />
+        <input type="button" class="stepBtn" value="−" onclick="onMinusInt" />
+        <text class="attrVal">{{ intelligence }}</text>
+        <input type="button" class="stepBtn" value="+" onclick="onPlusInt" />
+        <input type="button" class="stepBtn" value="+10" onclick="onPlus10Int" />
+      </div>
+    </div>
+
+    <div class="row">
+      <text class="attrName">体质</text>
+      <div class="ops">
+        <input type="button" class="stepBtn" value="−10" onclick="onMinus10Str" />
+        <input type="button" class="stepBtn" value="−" onclick="onMinusStr" />
+        <text class="attrVal">{{ strength }}</text>
+        <input type="button" class="stepBtn" value="+" onclick="onPlusStr" />
+        <input type="button" class="stepBtn" value="+10" onclick="onPlus10Str" />
+      </div>
+    </div>
+
+    <div class="row">
+      <text class="attrName">家境</text>
+      <div class="ops">
+        <input type="button" class="stepBtn" value="−10" onclick="onMinus10Mny" />
+        <input type="button" class="stepBtn" value="−" onclick="onMinusMny" />
+        <text class="attrVal">{{ money }}</text>
+        <input type="button" class="stepBtn" value="+" onclick="onPlusMny" />
+        <input type="button" class="stepBtn" value="+10" onclick="onPlus10Mny" />
+      </div>
+    </div>
+
+    <div class="row">
+      <text class="attrName">快乐</text>
+      <div class="ops">
+        <input type="button" class="stepBtn" value="−10" onclick="onMinus10Spr" />
+        <input type="button" class="stepBtn" value="−" onclick="onMinusSpr" />
+        <text class="attrVal">{{ spirit }}</text>
+        <input type="button" class="stepBtn" value="+" onclick="onPlusSpr" />
+        <input type="button" class="stepBtn" value="+10" onclick="onPlus10Spr" />
+      </div>
+    </div>
+
+    <!-- 底部：随机 + 开始人生 -->
+    <div class="foot">
+      <input type="button" class="btnGhost" value="随机" onclick="onRandom" />
+      <input type="button" class="btnMain" value="开始人生" onclick="onStart" />
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="mask" if="{{ loading }}">
+      <text class="maskText">{{ loadText }}</text>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import session from '../../common/scripts/session.js'
+
+/**
+ * 寿命的上下限。
+ *
+ * 寿命（state.life）不是年龄，而是「还能活几年」的计数器：
+ * 初始 1，每年由事件增减，小于 1 就判定死亡。
+ * 所以下限必须是 1 —— 设成 0 或负数会导致一开局就死。
+ * 上限给大值，等于随便加。
+ */
+const LIFE_MAX = 9999
+const LIFE_MIN = 1
+/** 寿命初始值：和引擎 createState 的 life:1 保持一致 */
+const LIFE_INIT = 1
+
+/** 单项属性上限：开挂模式下放到很大，等于不限制 */
+const ATTR_MAX = 9999
+/** 单项属性下限：允许负数和 0 */
+const ATTR_MIN = -9999
+/** 各项初始值 */
+const ATTR_INIT = 10
+
+export default {
+  /** 由 router.replace 的 params 注入 */
+  private: {
+    chosen: '[]',
+    charm: 0,
+    intelligence: 0,
+    strength: 0,
+    money: 0,
+    spirit: 0,
+    /** 寿命：还能活几年 */
+    life: 1,
+    loading: false,
+    loadText: '正在进入…'
+  },
+
+  onInit() {
+    // 本页面的设置快照（Vela 页面间不共享模块状态，必须各自读一次）
+    prefs.prepare()
+    this.charm = ATTR_INIT
+    this.intelligence = ATTR_INIT
+    this.strength = ATTR_INIT
+    this.money = ATTR_INIT
+    this.spirit = ATTR_INIT
+    this.life = LIFE_INIT
+  },
+
+  /**
+   * 统一的加减实现。
+   *
+   * 不写 this[key] = v 这种动态属性名赋值 —— Vela 的 ViewModel
+   * 依赖静态属性声明建立响应式追踪，动态属性名可能不刷新视图
+   * （ux-lint 里也把这条列为禁止项）。
+   * 所以先用一个临时对象算出新值，再显式写回五个字段。
+   */
+  bump(key, delta) {
+    const cur = {
+      charm: this.charm,
+      intelligence: this.intelligence,
+      strength: this.strength,
+      money: this.money,
+      spirit: this.spirit
+    }
+    let v = cur[key] + delta
+    if (v > ATTR_MAX) v = ATTR_MAX
+    if (v < ATTR_MIN) v = ATTR_MIN
+    if (v === cur[key]) return
+    cur[key] = v
+    this.charm = cur.charm
+    this.intelligence = cur.intelligence
+    this.strength = cur.strength
+    this.money = cur.money
+    this.spirit = cur.spirit
+    prefs.vibrate('short')
+  },
+
+  onPlusCharm() { this.bump('charm', 1) },
+  onMinusCharm() { this.bump('charm', -1) },
+  onPlus10Charm() { this.bump('charm', 10) },
+  onMinus10Charm() { this.bump('charm', -10) },
+
+  onPlusInt() { this.bump('intelligence', 1) },
+  onMinusInt() { this.bump('intelligence', -1) },
+  onPlus10Int() { this.bump('intelligence', 10) },
+  onMinus10Int() { this.bump('intelligence', -10) },
+
+  onPlusStr() { this.bump('strength', 1) },
+  onMinusStr() { this.bump('strength', -1) },
+  onPlus10Str() { this.bump('strength', 10) },
+  onMinus10Str() { this.bump('strength', -10) },
+
+  onPlusMny() { this.bump('money', 1) },
+  onMinusMny() { this.bump('money', -1) },
+  onPlus10Mny() { this.bump('money', 10) },
+  onMinus10Mny() { this.bump('money', -10) },
+
+  onPlusSpr() { this.bump('spirit', 1) },
+  onMinusSpr() { this.bump('spirit', -1) },
+  onPlus10Spr() { this.bump('spirit', 10) },
+  onMinus10Spr() { this.bump('spirit', -10) },
+
+  /**
+   * 寿命 ±1。
+   *
+   * 单独一个函数，不并进 bump()：bump 的下限是 -9999（属性可以负），
+   * 而寿命小于 1 就等于死，下限必须是 1。
+   */
+  onPlusLife() {
+    if (this.life >= LIFE_MAX) return
+    this.life = this.life + 1
+    prefs.vibrate('short')
+  },
+
+  onMinusLife() {
+    if (this.life <= LIFE_MIN) return
+    this.life = this.life - 1
+    prefs.vibrate('short')
+  },
+
+  /** 随机：0~20 之间随便来一套 */
+  onRandom() {
+    const r = function () { return Math.floor(Math.random() * 21) }
+    this.charm = r()
+    this.intelligence = r()
+    this.strength = r()
+    this.money = r()
+    this.spirit = r()
+  },
+
+  /**
+   * 开始人生。
+   *
+   * 与经典模式的区别只有一处：run 里多带一个 cheat: true。
+   * 结算页靠这个标记跳过一切存档写入。
+   */
+  onStart() {
+    if (this.loading) return
+    let chosen = []
+    try { chosen = JSON.parse(this.chosen) } catch (e) { chosen = [] }
+    if (!chosen.length) {
+      prompt.showToast({ message: '会话已过期' })
+      router.replace({ uri: 'pages/index' })
+      return
+    }
+    this.loading = true
+    this.loadText = '正在进入…'
+    session.saveRun({
+      chosen: chosen,
+      cheat: true,
+      /* 开挂模式自己指定寿命；经典模式没有这个字段，用引擎默认的 1 */
+      life: this.life,
+      alloc: {
+        charm: this.charm,
+        intelligence: this.intelligence,
+        strength: this.strength,
+        money: this.money,
+        spirit: this.spirit
+      },
+      records: []
+    }, () => {
+      router.replace({ uri: 'pages/life' })
+    })
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  position: relative;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+/* 顶部：左边标题，右边寿命加减 */
+.head {
+  width: 364px;
+  height: 58px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.headLeft {
+  flex-direction: column;
+  justify-content: center;
+}
+.headTitle {
+  font-size: 28px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.headSub {
+  font-size: 17px;
+  color: #A855F7;
+  margin-top: 2px;
+}
+
+/* 寿命：右上角的小控件，只有 ±1 */
+.lifeBox {
+  flex-direction: row;
+  align-items: center;
+}
+.lifeLabel {
+  font-size: 19px;
+  color: #EDEDF0;
+  margin-right: 8px;
+}
+.lifeBtn {
+  width: 40px;
+  height: 40px;
+  background-color: #2A2A34;
+  border-radius: 20px;
+  font-size: 24px;
+  color: #FFFFFF;
+}
+.lifeVal {
+  width: 52px;
+  font-size: 22px;
+  color: #3D7EFF;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 每行：属性名在左，五个按钮在右 */
+.row {
+  width: 364px;
+  height: 58px;
+  background-color: #1A1A22;
+  border-radius: 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 12px;
+  padding-right: 8px;
+  margin-bottom: 7px;
+}
+.attrName {
+  width: 58px;
+  font-size: 21px;
+  color: #EDEDF0;
+}
+.ops {
+  flex-direction: row;
+  align-items: center;
+}
+.stepBtn {
+  width: 52px;
+  height: 44px;
+  background-color: #2A2A34;
+  border-radius: 22px;
+  margin-left: 4px;
+  font-size: 19px;
+  color: #FFFFFF;
+}
+.attrVal {
+  width: 62px;
+  font-size: 22px;
+  color: #FFFFFF;
+  font-weight: bold;
+  text-align: center;
+}
+
+/* 底部 */
+.foot {
+  width: 364px;
+  height: 58px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: auto;
+}
+.btnGhost {
+  width: 110px;
+  height: 58px;
+  background-color: #24242C;
+  border-radius: 29px;
+  font-size: 21px;
+  color: #EDEDF0;
+}
+.btnMain {
+  width: 244px;
+  height: 58px;
+  background-color: #3D7EFF;
+  border-radius: 29px;
+  margin-left: 10px;
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 加载遮罩：盖住整页 */
+.mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 432px;
+  height: 514px;
+  background-color: #0E0E12;
+  justify-content: center;
+  align-items: center;
+}
+.maskText {
+  font-size: 24px;
+  color: #3D7EFF;
+  font-weight: bold;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 76px; }
+  .headSub { font-size: 19px; }
+  .lifeBtn { width: 50px; height: 52px; }
+  .row { height: 70px; }
+  .stepBtn { height: 56px; font-size: 21px; }
+  .foot { height: 68px; }
+  .btnGhost { height: 68px; }
+  .btnMain { height: 68px; }
+  .mask { height: 617px; }
+}
+</style>

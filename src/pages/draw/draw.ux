@@ -1,0 +1,144 @@
+<template>
+  <div class="page">
+
+    <!-- 顶部说明 -->
+    <div class="head">
+      <text class="headTitle">天赋抽取</text>
+    </div>
+
+    <!-- 十连抽按钮（垂直居中） -->
+    <div class="center">
+      <input type="button" class="drawBtn" value="十连抽！" onclick="onDraw" />
+    </div>
+
+    <!-- 加载/抽取中 -->
+    <div class="loading" if="{{ loading }}">
+      <text class="loadingText">{{ loadText }}</text>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import loader from '../../common/scripts/loader.js'
+import session from '../../common/scripts/session.js'
+import game from '../../common/scripts/game.js'
+import diag from '../../common/scripts/diag.js'
+
+export default {
+  private: {
+    loading: false,
+    loadText: '正在抽取…'
+  },
+
+  onInit() {
+    // 本页面的设置快照（Vela 页面间不共享模块状态，必须各自读一次）
+    prefs.prepare()
+    this.repo = null
+  },
+
+  /** 十连抽：抽完直接进入选天赋页 */
+  onDraw() {
+    if (this.loading) return
+    this.loading = true
+    this.loadText = '正在抽取…'
+    const self = this
+
+    diag.guard('draw.onDraw', () => {
+      // 抽卡需要天赋表与成就表（成就数影响稀有度概率）
+      loader.loadAll(['talents', 'achievements'], (data, err) => {
+        self.loading = false
+        if (!data) {
+          diag.record('draw.loadData', new Error(loader.describeError(err)))
+          prompt.showToast({ message: '数据加载失败' })
+          return
+        }
+        const repo = require('../../common/scripts/repo.js').createRepo(data)
+        self.repo = repo
+        session.loadProfile((profile) => {
+          const picked = game.pullTalents(repo, profile)
+          prefs.vibrate('long')
+          // 用 replace 而不是 push：pick 顶掉 draw 的位置，
+          // 页面栈保持 index -> pick，选天赋页左滑返回才会回到主界面；
+          // 若用 push，栈变成 index -> draw -> pick，左滑只会退回抽取页。
+          router.replace({
+            uri: 'pages/pick',
+            params: { talentIds: JSON.stringify(picked.talents) }
+          })
+        })
+      })
+    }, (e) => {
+      this.loading = false
+      prompt.showToast({ message: '抽取失败' })
+    })
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 72px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.headTitle {
+  font-size: 34px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 中段：把十连抽按钮顶到屏幕正中 */
+.center {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+
+/* 十连抽按钮 */
+.drawBtn {
+  width: 364px;
+  height: 96px;
+  background-color: #3D7EFF;
+  border-radius: 48px;
+  font-size: 34px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+.loading {
+  width: 364px;
+  height: 40px;
+  justify-content: center;
+  align-items: center;
+}
+.loadingText {
+  font-size: 20px;
+  color: #3D7EFF;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .headTitle { font-size: 40px; }
+  .drawBtn { height: 112px; font-size: 38px; }
+  .loadingText { font-size: 24px; }
+}
+</style>

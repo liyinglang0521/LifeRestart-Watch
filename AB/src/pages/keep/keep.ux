@@ -1,0 +1,308 @@
+<template>
+  <div class="page">
+
+    <!-- 顶部说明 -->
+    <div class="head">
+      <text class="headTitle">保留天赋</text>
+      <text class="headSub">选一个，下辈子必定再抽到</text>
+    </div>
+
+    <input class="titem g0" type="button" value="{{ name0 }}" if="{{ h0 && grade0 === 0 && !picked0 }}" onclick="onPick0" />
+    <input class="titem g1" type="button" value="{{ name0 }}" if="{{ h0 && grade0 === 1 && !picked0 }}" onclick="onPick0" />
+    <input class="titem g2" type="button" value="{{ name0 }}" if="{{ h0 && grade0 === 2 && !picked0 }}" onclick="onPick0" />
+    <input class="titem g3" type="button" value="{{ name0 }}" if="{{ h0 && grade0 === 3 && !picked0 }}" onclick="onPick0" />
+    <input class="titem gp" type="button" value="{{ name0 + ' · 已保留' }}" if="{{ h0 && picked0 }}" onclick="onPick0" />
+    <input class="titem g0" type="button" value="{{ name1 }}" if="{{ h1 && grade1 === 0 && !picked1 }}" onclick="onPick1" />
+    <input class="titem g1" type="button" value="{{ name1 }}" if="{{ h1 && grade1 === 1 && !picked1 }}" onclick="onPick1" />
+    <input class="titem g2" type="button" value="{{ name1 }}" if="{{ h1 && grade1 === 2 && !picked1 }}" onclick="onPick1" />
+    <input class="titem g3" type="button" value="{{ name1 }}" if="{{ h1 && grade1 === 3 && !picked1 }}" onclick="onPick1" />
+    <input class="titem gp" type="button" value="{{ name1 + ' · 已保留' }}" if="{{ h1 && picked1 }}" onclick="onPick1" />
+    <input class="titem g0" type="button" value="{{ name2 }}" if="{{ h2 && grade2 === 0 && !picked2 }}" onclick="onPick2" />
+    <input class="titem g1" type="button" value="{{ name2 }}" if="{{ h2 && grade2 === 1 && !picked2 }}" onclick="onPick2" />
+    <input class="titem g2" type="button" value="{{ name2 }}" if="{{ h2 && grade2 === 2 && !picked2 }}" onclick="onPick2" />
+    <input class="titem g3" type="button" value="{{ name2 }}" if="{{ h2 && grade2 === 3 && !picked2 }}" onclick="onPick2" />
+    <input class="titem gp" type="button" value="{{ name2 + ' · 已保留' }}" if="{{ h2 && picked2 }}" onclick="onPick2" />
+    <input class="titem g0" type="button" value="{{ name3 }}" if="{{ h3 && grade3 === 0 && !picked3 }}" onclick="onPick3" />
+    <input class="titem g1" type="button" value="{{ name3 }}" if="{{ h3 && grade3 === 1 && !picked3 }}" onclick="onPick3" />
+    <input class="titem g2" type="button" value="{{ name3 }}" if="{{ h3 && grade3 === 2 && !picked3 }}" onclick="onPick3" />
+    <input class="titem g3" type="button" value="{{ name3 }}" if="{{ h3 && grade3 === 3 && !picked3 }}" onclick="onPick3" />
+    <input class="titem gp" type="button" value="{{ name3 + ' · 已保留' }}" if="{{ h3 && picked3 }}" onclick="onPick3" />
+    <input class="titem g0" type="button" value="{{ name4 }}" if="{{ h4 && grade4 === 0 && !picked4 }}" onclick="onPick4" />
+    <input class="titem g1" type="button" value="{{ name4 }}" if="{{ h4 && grade4 === 1 && !picked4 }}" onclick="onPick4" />
+    <input class="titem g2" type="button" value="{{ name4 }}" if="{{ h4 && grade4 === 2 && !picked4 }}" onclick="onPick4" />
+    <input class="titem g3" type="button" value="{{ name4 }}" if="{{ h4 && grade4 === 3 && !picked4 }}" onclick="onPick4" />
+    <input class="titem gp" type="button" value="{{ name4 + ' · 已保留' }}" if="{{ h4 && picked4 }}" onclick="onPick4" />
+    <input class="titem g0" type="button" value="{{ name5 }}" if="{{ h5 && grade5 === 0 && !picked5 }}" onclick="onPick5" />
+    <input class="titem g1" type="button" value="{{ name5 }}" if="{{ h5 && grade5 === 1 && !picked5 }}" onclick="onPick5" />
+    <input class="titem g2" type="button" value="{{ name5 }}" if="{{ h5 && grade5 === 2 && !picked5 }}" onclick="onPick5" />
+    <input class="titem g3" type="button" value="{{ name5 }}" if="{{ h5 && grade5 === 3 && !picked5 }}" onclick="onPick5" />
+    <input class="titem gp" type="button" value="{{ name5 + ' · 已保留' }}" if="{{ h5 && picked5 }}" onclick="onPick5" />
+
+    <!-- 底部 -->
+    <div class="foot">
+      <input class="btnGhost btnGhostText" type="button" value="不保留" onclick="onCancel" />
+      <input class="btnMain btnMainText" type="button" value="确定" onclick="onDone" />
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import prefs from '../../common/scripts/prefs.js'
+import loader from '../../common/scripts/loader.js'
+import session from '../../common/scripts/session.js'
+import diag from '../../common/scripts/diag.js'
+
+/** 最多保留几个 */
+const KEEP_LIMIT = 1
+/** 界面上的位置数 */
+const SLOTS = 6
+
+export default {
+  private: {
+    /* 六个位置 */
+    h0: false, name0: '', grade0: 0, picked0: false,
+    h1: false, name1: '', grade1: 0, picked1: false,
+    h2: false, name2: '', grade2: 0, picked2: false,
+    h3: false, name3: '', grade3: 0, picked3: false,
+    h4: false, name4: '', grade4: 0, picked4: false,
+    h5: false, name5: '', grade5: 0, picked5: false
+  },
+
+  onInit() {
+    // 本页面的设置快照（Vela 页面间不共享模块状态，必须各自读一次）
+    prefs.prepare()
+    diag.guard('keep.onInit', () => {
+      loader.loadAll(['talents'], (data, err) => {
+        if (!data) {
+          diag.record('keep.loadData', new Error(loader.describeError(err)))
+          prompt.showToast({ message: '数据加载失败' })
+          router.replace({ uri: 'pages/index' })
+          return
+        }
+        this.repo = require('../../common/scripts/repo.js').createRepo(data)
+        this.build()
+      })
+    }, () => {
+      router.replace({ uri: 'pages/index' })
+    })
+  },
+
+  build() {
+    session.loadRun((run) => {
+      if (!run || !run.chosen) {
+        prompt.showToast({ message: '会话已过期' })
+        router.replace({ uri: 'pages/index' })
+        return
+      }
+      const talents = this.repo.talents()
+      const list = []
+      for (let i = 0; i < run.chosen.length; i++) {
+        const t = talents[run.chosen[i]]
+        if (!t) continue
+        list.push({
+          id: run.chosen[i],
+          name: t.name,
+          grade: typeof t.grade === 'number' ? t.grade : 0
+        })
+      }
+      this.list = list
+      // 已保留的（从存档读）
+      session.loadProfile((profile) => {
+        this.kept = (profile.locked && profile.locked.length) ? profile.locked[0] : null
+        this.render()
+      })
+    })
+  },
+
+  /** 把列表填进扁平字段 */
+  render() {
+    const self = this
+    const names = ['name0', 'name1', 'name2', 'name3', 'name4', 'name5']
+    const has = ['h0', 'h1', 'h2', 'h3', 'h4', 'h5']
+    const grades = ['grade0', 'grade1', 'grade2', 'grade3', 'grade4', 'grade5']
+    const picks = ['picked0', 'picked1', 'picked2', 'picked3', 'picked4', 'picked5']
+    const list = this.list || []
+    for (let i = 0; i < SLOTS; i++) {
+      const it = list[i]
+      self[has[i]] = !!it
+      self[names[i]] = it ? it.name : ''
+      self[grades[i]] = it ? it.grade : 0
+      self[picks[i]] = it ? (this.kept === it.id) : false
+    }
+  },
+
+  idAt(n) {
+    const it = (this.list || [])[n]
+    return it ? it.id : null
+  },
+
+  pickAt(n) {
+    const id = this.idAt(n)
+    if (id === null) return
+    // 再点一次取消
+    this.kept = (this.kept === id) ? null : id
+    this.render()
+    prefs.vibrate('short')
+  },
+
+  onPick0() { this.pickAt(0) },
+  onPick1() { this.pickAt(1) },
+  onPick2() { this.pickAt(2) },
+  onPick3() { this.pickAt(3) },
+  onPick4() { this.pickAt(4) },
+  onPick5() { this.pickAt(5) },
+
+  /** 不保留：清掉锁定 */
+  onCancel() {
+    session.loadProfile((profile) => {
+      profile.locked = null
+      session.saveProfile(profile, () => {
+        this.finish()
+      })
+    })
+  },
+
+  /** 确定：把选中的写入存档的 locked 字段 */
+  onDone() {
+    session.loadProfile((profile) => {
+      profile.locked = this.kept ? [this.kept] : null
+      session.saveProfile(profile, () => {
+        this.finish()
+      })
+    })
+  },
+
+  finish() {
+    session.clearRun(() => {})
+    router.replace({ uri: 'pages/index' })
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+.head {
+  width: 364px;
+  height: 62px;
+  flex-direction: column;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+.headTitle {
+  font-size: 28px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.headSub {
+  font-size: 17px;
+  color: #7A7A88;
+  margin-top: 4px;
+}
+
+/* 天赋项：整块按稀有度着色，选中变绿 */
+.titem {
+  width: 364px;
+  height: 46px;
+  border-radius: 12px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  margin-bottom: 6px;
+  font-size: 20px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 稀有度配色（与其它页一致） */
+.g0 {
+  background-color: #34343E;
+  border-top-color: #55555F;
+  border-right-color: #55555F;
+  border-bottom-color: #55555F;
+  border-left-color: #55555F;
+}
+.g1 {
+  background-color: #16305C;
+  border-top-color: #3D7EFF;
+  border-right-color: #3D7EFF;
+  border-bottom-color: #3D7EFF;
+  border-left-color: #3D7EFF;
+}
+.g2 {
+  background-color: #3D1A66;
+  border-top-color: #A855F7;
+  border-right-color: #A855F7;
+  border-bottom-color: #A855F7;
+  border-left-color: #A855F7;
+}
+.g3 {
+  background-color: #663D0A;
+  border-top-color: #F59E0B;
+  border-right-color: #F59E0B;
+  border-bottom-color: #F59E0B;
+  border-left-color: #F59E0B;
+}
+.gp {
+  background-color: #14532D;
+  border-top-color: #22C55E;
+  border-right-color: #22C55E;
+  border-bottom-color: #22C55E;
+  border-left-color: #22C55E;
+}
+
+/* 底部 */
+.foot {
+  width: 364px;
+  height: 56px;
+  flex-direction: row;
+  align-items: center;
+  margin-top: auto;
+}
+.btnGhost {
+  width: 130px;
+  height: 56px;
+  background-color: #2A2A34;
+  border-radius: 28px;
+}
+.btnGhostText {
+  font-size: 21px;
+  color: #EDEDF0;
+}
+.btnMain {
+  width: 224px;
+  height: 56px;
+  background-color: #3D7EFF;
+  border-radius: 28px;
+  margin-left: 10px;
+}
+.btnMainText {
+  font-size: 22px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 78px; }
+  .headSub { font-size: 21px; }
+  .titem { height: 58px; font-size: 23px; }
+  .foot { height: 66px; }
+  .btnMain { height: 66px; }
+  .btnGhost { height: 66px; }
+}
+</style>

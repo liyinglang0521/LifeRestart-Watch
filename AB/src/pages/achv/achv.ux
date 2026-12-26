@@ -1,0 +1,889 @@
+<template>
+  <div class="page">
+
+    <!-- 顶部：返回 + 标题 -->
+    <div class="head">
+      <div class="backBtn" onclick="onBack">
+        <text class="backText">返回</text>
+      </div>
+      <text class="headTitle">成就</text>
+      <div class="headRight"></div>
+    </div>
+
+    <!-- 标签切换 -->
+    <div class="tabs">
+      <div class="tabOn" if="{{ tab === 0 }}" onclick="onTab0">
+        <text class="tabTextOn">统计</text>
+      </div>
+      <div class="tab" if="{{ tab !== 0 }}" onclick="onTab0">
+        <text class="tabText">统计</text>
+      </div>
+      <div class="tabOn" if="{{ tab === 1 }}" onclick="onTab1">
+        <text class="tabTextOn">成就</text>
+      </div>
+      <div class="tab" if="{{ tab !== 1 }}" onclick="onTab1">
+        <text class="tabText">成就</text>
+      </div>
+    </div>
+
+    <!-- 统计 -->
+    <div class="stats" if="{{ tab === 0 }}">
+      <div class="stRow st0 b0" if="{{ sg0 === 0 }}">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div class="stRow st1 b1" if="{{ sg0 === 1 }}">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div class="stRow st2 b2" if="{{ sg0 === 2 }}">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+      <div class="stRow st3 b3" if="{{ sg0 === 3 }}">
+        <text class="stLabel">{{ s0label }}</text>
+        <text class="stValue">{{ s0value }}</text>
+      </div>
+
+      <div class="stRow st0 b0" if="{{ sg1 === 0 }}">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div class="stRow st1 b1" if="{{ sg1 === 1 }}">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div class="stRow st2 b2" if="{{ sg1 === 2 }}">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+      <div class="stRow st3 b3" if="{{ sg1 === 3 }}">
+        <text class="stLabel">{{ s1label }}</text>
+        <text class="stValue">{{ s1value }}</text>
+      </div>
+
+      <div class="stRow st0 b0" if="{{ sg2 === 0 }}">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div class="stRow st1 b1" if="{{ sg2 === 1 }}">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div class="stRow st2 b2" if="{{ sg2 === 2 }}">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+      <div class="stRow st3 b3" if="{{ sg2 === 3 }}">
+        <text class="stLabel">{{ s2label }}</text>
+        <text class="stValue">{{ s2value }}</text>
+      </div>
+
+      <div class="stRow st0 b0" if="{{ sg3 === 0 }}">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <div class="stRow st1 b1" if="{{ sg3 === 1 }}">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <div class="stRow st2 b2" if="{{ sg3 === 2 }}">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+      <div class="stRow st3 b3" if="{{ sg3 === 3 }}">
+        <text class="stLabel">{{ s3label }}</text>
+        <text class="stValue">{{ s3value }}</text>
+      </div>
+
+      <text class="tip">重开次数越多，抽到紫色天赋的概率越高；收集成就越多，抽到橙色的概率越高。</text>
+    </div>
+
+    <div class="listWrap" if="{{ tab === 1 }}">
+      <div class="list">
+        <div class="item g0 b0" if="{{ h0 && grade0 === 0 && !got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g1 b1" if="{{ h0 && grade0 === 1 && !got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g2 b2" if="{{ h0 && grade0 === 2 && !got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g3 b3" if="{{ h0 && grade0 === 3 && !got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g0 k" if="{{ h0 && grade0 === 0 && got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g1 k" if="{{ h0 && grade0 === 1 && got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g2 k" if="{{ h0 && grade0 === 2 && got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g3 k" if="{{ h0 && grade0 === 3 && got0 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name0 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc0 }}</text>
+        </div>
+        <div class="item g0 b0" if="{{ h1 && grade1 === 0 && !got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g1 b1" if="{{ h1 && grade1 === 1 && !got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g2 b2" if="{{ h1 && grade1 === 2 && !got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g3 b3" if="{{ h1 && grade1 === 3 && !got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g0 k" if="{{ h1 && grade1 === 0 && got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g1 k" if="{{ h1 && grade1 === 1 && got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g2 k" if="{{ h1 && grade1 === 2 && got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g3 k" if="{{ h1 && grade1 === 3 && got1 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name1 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc1 }}</text>
+        </div>
+        <div class="item g0 b0" if="{{ h2 && grade2 === 0 && !got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g1 b1" if="{{ h2 && grade2 === 1 && !got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g2 b2" if="{{ h2 && grade2 === 2 && !got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g3 b3" if="{{ h2 && grade2 === 3 && !got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g0 k" if="{{ h2 && grade2 === 0 && got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g1 k" if="{{ h2 && grade2 === 1 && got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g2 k" if="{{ h2 && grade2 === 2 && got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g3 k" if="{{ h2 && grade2 === 3 && got2 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name2 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc2 }}</text>
+        </div>
+        <div class="item g0 b0" if="{{ h3 && grade3 === 0 && !got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g1 b1" if="{{ h3 && grade3 === 1 && !got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g2 b2" if="{{ h3 && grade3 === 2 && !got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g3 b3" if="{{ h3 && grade3 === 3 && !got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g0 k" if="{{ h3 && grade3 === 0 && got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g1 k" if="{{ h3 && grade3 === 1 && got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g2 k" if="{{ h3 && grade3 === 2 && got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g3 k" if="{{ h3 && grade3 === 3 && got3 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name3 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc3 }}</text>
+        </div>
+        <div class="item g0 b0" if="{{ h4 && grade4 === 0 && !got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g1 b1" if="{{ h4 && grade4 === 1 && !got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g2 b2" if="{{ h4 && grade4 === 2 && !got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g3 b3" if="{{ h4 && grade4 === 3 && !got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGrade">未达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g0 k" if="{{ h4 && grade4 === 0 && got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g1 k" if="{{ h4 && grade4 === 1 && got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g2 k" if="{{ h4 && grade4 === 2 && got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+        <div class="item g3 k" if="{{ h4 && grade4 === 3 && got4 }}">
+          <div class="itemHead">
+            <text class="itemName">{{ name4 }}</text>
+            <text class="itemGot">✓ 已达成</text>
+          </div>
+          <text class="itemDesc">{{ desc4 }}</text>
+        </div>
+      </div>
+
+      <div class="nav">
+        <input type="button" class="navBtn2 navText" value="上一页" if="{{ canPrev }}" onclick="onPrev" />
+        <div class="navPlace" if="{{ !canPrev }}"></div>
+        <text class="pageInfo">{{ pageIndex + 1 }}/{{ pageCount }}</text>
+        <input type="button" class="navBtn2 navText" value="下一页" if="{{ canNext }}" onclick="onNext" />
+        <div class="navPlace" if="{{ !canNext }}"></div>
+      </div>
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import loader from '../../common/scripts/loader.js'
+import session from '../../common/scripts/session.js'
+import diag from '../../common/scripts/diag.js'
+
+/** 每页展示几个成就 */
+const PER_PAGE = 5
+
+/**
+ * 概率加成文案（照搬原版 display.ts 的 rates）。
+ * judge('times', n) 得到档次序号，用它取这里的文字。
+ */
+const RATE_TEXTS = ['不变', '翻倍', '三倍', '四倍', '五倍', '六倍']
+
+/**
+ * 收集率 → 稀有度（照搬原版 judgeGradeByValue 的档位）。
+ * 用于给统计行着色。
+ */
+function rateGrade(pct) {
+  if (pct >= 60) return 3
+  if (pct >= 40) return 2
+  if (pct >= 20) return 1
+  return 0
+}
+
+export default {
+  private: {
+    tab: 0,
+    pageIndex: 0,
+    pageCount: 1,
+    canPrev: false,
+    canNext: true,
+    /* 四项统计 */
+    s0label: '', s0value: '', sg0: 0,
+    s1label: '', s1value: '', sg1: 0,
+    s2label: '', s2value: '', sg2: 0,
+    s3label: '', s3value: '', sg3: 0,
+    /* 五个成就位置 */
+    h0: false, name0: '', desc0: '', grade0: 0, got0: false,
+    h1: false, name1: '', desc1: '', grade1: 0, got1: false,
+    h2: false, name2: '', desc2: '', grade2: 0, got2: false,
+    h3: false, name3: '', desc3: '', grade3: 0, got3: false,
+    h4: false, name4: '', desc4: '', grade4: 0, got4: false
+  },
+
+  onInit() {
+    diag.guard('achv.onInit', () => {
+      // 注意：这里不加载 events(190KB)。成就页只需要事件总数，
+      // 读 eventsidx(14字节) 就够了。原来加载完整 events 是这个页面
+      // 容易重启的主要原因 —— 内存峰值没必要背这个。
+      loader.loadAll(['achievements', 'eventsidx', 'talents'], (data, err) => {
+        if (!data) {
+          diag.record('achv.loadData', new Error(loader.describeError(err)))
+          router.replace({ uri: 'pages/index' })
+          return
+        }
+        // 留一份原始数据：buildStats 要用 eventsidx.count
+        this.data = data
+        this.repo = require('../../common/scripts/repo.js').createRepo(data)
+        session.loadProfile((profile) => {
+          this.profile = profile
+          this.buildStats(profile)
+          this.buildList(profile)
+        })
+      })
+    }, () => {
+      router.replace({ uri: 'pages/index' })
+    })
+  },
+
+  /**
+   * 四项统计（对应原版 Achv 的 stats 区）：
+   *   已重开 N 次        → 说明它带来的抽卡概率加成
+   *   已收集成就 N 个    → 说明它带来的橙色概率加成
+   *   事件收集率         → 已收集 / 总数
+   *   天赋收集率         → 已收集 / 总数
+   */
+  buildStats(profile) {
+    const engine = require('../../common/scripts/engine.js')
+    const talents = this.repo.talents()
+    const achs = this.repo.achievements()
+
+    // 事件总数从轻量索引取，不为了一个数字去加载 190KB 的完整数据
+    const eventsIdx = this.data ? this.data.eventsidx : null
+    const totalEvents = eventsIdx && eventsIdx.count ? eventsIdx.count : 0
+    const totalTalents = Object.keys(talents).length
+    const totalAch = Object.keys(achs).length
+
+    const gotEvents = (profile.events || []).length
+    const gotTalents = (profile.talents || []).length
+    const gotAch = (profile.achievements || []).length
+
+    // 1. 已重开次数 -> 紫色概率加成
+    const timesLevel = engine.judge('times', profile.times)
+    this.s0label = '已重开 ' + profile.times + ' 次'
+    this.s0value = '抽到紫色概率' + (RATE_TEXTS[timesLevel] || '不变')
+    this.sg0 = engine.judgeGrade('times', timesLevel)
+
+    // 2. 已收集成就 -> 橙色概率加成
+    const achLevel = engine.judge('achievements', gotAch)
+    this.s1label = '已收集成就 ' + gotAch + ' / ' + totalAch
+    this.s1value = '抽到橙色概率' + (RATE_TEXTS[achLevel] || '不变')
+    this.sg1 = engine.judgeGrade('achievements', achLevel)
+
+    // 3. 事件收集率
+    const evPct = totalEvents ? gotEvents / totalEvents * 100 : 0
+    this.s2label = '事件收集率'
+    this.s2value = gotEvents + ' / ' + totalEvents + '  ' + evPct.toFixed(2) + '%'
+    this.sg2 = rateGrade(evPct)
+
+    // 4. 天赋收集率
+    const tlPct = totalTalents ? gotTalents / totalTalents * 100 : 0
+    this.s3label = '天赋收集率'
+    this.s3value = gotTalents + ' / ' + totalTalents + '  ' + tlPct.toFixed(2) + '%'
+    this.sg3 = rateGrade(tlPct)
+  },
+
+  /**
+   * 成就列表。
+   * 排序照搬原版：已达成的按达成先后倒序排前面，
+   * 未达成的排后面（隐藏成就更靠后、稀有度高的在前）。
+   */
+  buildList(profile) {
+    const achs = this.repo.achievements()
+    const gotIds = profile.achievements || []
+    const gotOrder = {}
+    for (let i = 0; i < gotIds.length; i++) gotOrder[gotIds[i]] = i
+
+    const ids = Object.keys(achs).map(Number)
+    const self = this
+    ids.sort(function (a, b) {
+      const ga = gotOrder[a] !== undefined
+      const gb = gotOrder[b] !== undefined
+      if (ga && gb) return gotOrder[b] - gotOrder[a]
+      if (ga) return -1
+      if (gb) return 1
+      const ha = !!achs[a].hide
+      const hb = !!achs[b].hide
+      if (ha === hb) return (achs[b].grade || 0) - (achs[a].grade || 0)
+      return ha ? 1 : -1
+    })
+
+    const list = []
+    for (let i = 0; i < ids.length; i++) {
+      const a = achs[ids[i]]
+      if (!a) continue
+      const got = gotOrder[a.id] !== undefined
+      list.push({
+        // 隐藏成就在未达成前不剧透
+        name: (a.hide && !got) ? '???' : a.name,
+        desc: (a.hide && !got) ? '???' : a.description,
+        grade: typeof a.grade === 'number' ? a.grade : 0,
+        got: got
+      })
+    }
+    this.list = list
+    this.pageIndex = 0
+    this.pageCount = Math.max(1, Math.ceil(list.length / PER_PAGE))
+    this.renderPage()
+  },
+
+  renderPage() {
+    const self = this
+    const start = this.pageIndex * PER_PAGE
+    const names = ['name0', 'name1', 'name2', 'name3', 'name4']
+    const descs = ['desc0', 'desc1', 'desc2', 'desc3', 'desc4']
+    const grades = ['grade0', 'grade1', 'grade2', 'grade3', 'grade4']
+    const gots = ['got0', 'got1', 'got2', 'got3', 'got4']
+    const has = ['h0', 'h1', 'h2', 'h3', 'h4']
+    const list = this.list || []
+    for (let i = 0; i < PER_PAGE; i++) {
+      const it = list[start + i]
+      self[has[i]] = !!it
+      self[names[i]] = it ? it.name : ''
+      self[descs[i]] = it ? it.desc : ''
+      self[grades[i]] = it ? it.grade : 0
+      self[gots[i]] = it ? it.got : false
+    }
+    this.canPrev = this.pageIndex > 0
+    this.canNext = this.pageIndex < this.pageCount - 1
+  },
+
+  onTab0() { this.tab = 0 },
+  onTab1() { this.tab = 1 },
+
+  onPrev() {
+    if (this.pageIndex <= 0) return
+    this.pageIndex = this.pageIndex - 1
+    this.renderPage()
+  },
+
+  onNext() {
+    if (this.pageIndex >= this.pageCount - 1) return
+    this.pageIndex = this.pageIndex + 1
+    this.renderPage()
+  },
+
+  onBack() {
+    // 从主页 push 进来，返回就是出栈（左滑返回同一条路）
+    router.back()
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+/* 顶部：返回 + 标题 */
+.head {
+  width: 364px;
+  height: 46px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.backBtn {
+  width: 78px;
+  height: 44px;
+  background-color: #24242C;
+  border-radius: 22px;
+  justify-content: center;
+  align-items: center;
+}
+.backText {
+  font-size: 19px;
+  color: #EDEDF0;
+}
+.headTitle {
+  font-size: 26px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.headRight {
+  width: 78px;
+}
+
+/* 标签切换 */
+.tabs {
+  width: 364px;
+  height: 48px;
+  flex-direction: row;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.tabOn {
+  flex: 1;
+  height: 48px;
+  background-color: #3D7EFF;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 8px;
+}
+.tab {
+  flex: 1;
+  height: 48px;
+  background-color: #1E1E26;
+  border-radius: 24px;
+  justify-content: center;
+  align-items: center;
+  margin-right: 8px;
+}
+.tabTextOn {
+  font-size: 21px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.tabText {
+  font-size: 21px;
+  color: #9A9AA5;
+}
+
+/* ---------- 统计页 ---------- */
+.stats {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+}
+.stRow {
+  width: 364px;
+  height: 62px;
+  border-radius: 14px;
+  border-left-width: 5px;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 16px;
+  padding-right: 16px;
+  margin-bottom: 8px;
+}
+.stLabel {
+  font-size: 19px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.stValue {
+  font-size: 16px;
+  color: #C8C8D4;
+  margin-top: 3px;
+}
+.tip {
+  width: 364px;
+  font-size: 15px;
+  color: #5A5A66;
+  margin-top: 4px;
+}
+
+/* ---------- 成就列表 ---------- */
+.listWrap {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+}
+.list {
+  width: 364px;
+  flex: 1;
+  flex-direction: column;
+}
+.item {
+  width: 364px;
+  height: 58px;
+  border-radius: 14px;
+  border-top-width: 2px;
+  border-right-width: 2px;
+  border-bottom-width: 2px;
+  border-left-width: 2px;
+  flex-direction: column;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 6px;
+  padding-bottom: 4px;
+  margin-bottom: 6px;
+}
+.itemHead {
+  width: 332px;
+  height: 24px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+.itemName {
+  font-size: 21px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.itemGrade {
+  font-size: 15px;
+  color: #FFFFFF;
+}
+.itemGot {
+  font-size: 15px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.itemDesc {
+  width: 332px;
+  height: 20px;
+  font-size: 16px;
+  color: #F0F0F5;
+  lines: 1;
+  text-overflow: ellipsis;
+}
+
+/*
+ * 稀有度配色。
+ *
+ * 背景色与边框色分开成两组类，这样一个元素可以「背景按品质、边框按状态」：
+ *   未达成 -> class="item g2 b2"   背景紫底 + 紫色边框
+ *   已达成 -> class="item g2 k"    背景紫底（不变） + 绿色边框
+ * Vela 不支持复合选择器（.a.b）和动态 class，只能靠静态类名组合。
+ */
+
+/* —— 背景：按品质，达成与否都不变 —— */
+/* 四档抬亮、不透明（原来是深色底，手表小屏上几乎看不出差别）。
+   文字全白，所以底色按「白字对比度 ≥ 4」定：太亮白字就糊了。 */
+.g0 { background-color: #6E7382; }  /* 白字对比度 4.7 */
+.g1 { background-color: #2F6FC0; }  /* 4.9 */
+.g2 { background-color: #8455C8; }  /* 5.1 */
+.g3 { background-color: #A86A10; }  /* 4.4 */
+
+/*
+ * 统计页保持原来的深色卡片不变 —— 它和成就项共用 g0~g3，
+ * 但要求不一样：统计页只要左侧一条品质色竖条，卡片本身还是深的。
+ * 所以这里用 st0~st3 覆盖回深色底（写在 gN 之后，同优先级后写生效）。
+ */
+.st0 { background-color: #1E1E26; }
+.st1 { background-color: #14294C; }
+.st2 { background-color: #321654; }
+.st3 { background-color: #543209; }
+
+/* —— 边框：未达成，用该品质的颜色 —— */
+.b0 {
+  border-top-color: #4A4A56;
+  border-right-color: #4A4A56;
+  border-bottom-color: #4A4A56;
+  border-left-color: #4A4A56;
+}
+.b1 {
+  border-top-color: #3D7EFF;
+  border-right-color: #3D7EFF;
+  border-bottom-color: #3D7EFF;
+  border-left-color: #3D7EFF;
+}
+.b2 {
+  border-top-color: #A855F7;
+  border-right-color: #A855F7;
+  border-bottom-color: #A855F7;
+  border-left-color: #A855F7;
+}
+.b3 {
+  border-top-color: #F59E0B;
+  border-right-color: #F59E0B;
+  border-bottom-color: #F59E0B;
+  border-left-color: #F59E0B;
+}
+
+/* —— 边框：已达成，统一绿色 —— */
+.k {
+  border-top-color: #22C55E;
+  border-right-color: #22C55E;
+  border-bottom-color: #22C55E;
+  border-left-color: #22C55E;
+}
+
+/* 翻页 */
+.nav {
+  width: 364px;
+  height: 58px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+.navBtn2 {
+  width: 120px;
+  height: 52px;
+  background-color: #24242C;
+  border-radius: 26px;
+  justify-content: center;
+  align-items: center;
+}
+.navPlace {
+  width: 120px;
+  height: 52px;
+}
+.navText {
+  font-size: 20px;
+  color: #EDEDF0;
+  font-weight: bold;
+}
+.pageInfo {
+  font-size: 18px;
+  color: #7A7A88;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .head { height: 54px; }
+  .backBtn { height: 54px; }
+  .backText { font-size: 22px; }
+  .tabs { height: 56px; }
+  .tabOn { height: 56px; }
+  .tab { height: 56px; }
+  .tabText { font-size: 24px; }
+  .tabTextOn { font-size: 24px; }
+  .stRow { height: 78px; }
+  .stLabel { font-size: 23px; }
+  .stValue { font-size: 19px; }
+  .tip { font-size: 19px; }
+  .tip { color: #AAAABA; }
+  .item { height: 66px; margin-bottom: 4px; }
+  .itemHead { height: 28px; }
+  .itemGrade { font-size: 18px; }
+  .itemGot { font-size: 18px; }
+  .itemDesc { height: 24px; font-size: 19px; }
+  .nav { height: 58px; }
+  .navBtn2 { height: 58px; }
+  .navPlace { height: 58px; }
+  .pageInfo { font-size: 21px; }
+}
+</style>

@@ -1,0 +1,419 @@
+<template>
+  <div class="page">
+
+    <!-- 顶栏：左上角退出，右上角设置 -->
+    <div class="topBar">
+      <input type="button" class="iconBtn" value="退出" onclick="onExit" />
+      <input type="button" class="iconBtn" value="设置" onclick="onSettings" />
+    </div>
+
+    <!-- 标题 -->
+    <div class="titleWrap">
+      <text class="title">人生重开</text>
+      <text class="subtitle">这一次，好好活</text>
+    </div>
+
+    <!-- 两个主按钮 -->
+    <div class="menu">
+      <input type="button" class="menuBtn" value="重启人生" onclick="onRestart" />
+      <input type="button" class="menuBtn2" value="成就" onclick="onAchievements" />
+    </div>
+
+    <!-- 加载中 -->
+    <div class="loading" if="{{ loading }}">
+      <text class="loadingText">正在加载数据…</text>
+    </div>
+
+    <!-- 操作反馈 -->
+    <div class="toast" if="{{ toastText !== '' }}">
+      <text class="toastText">{{ toastText }}</text>
+    </div>
+
+    <!-- 上一次的报错（方便定位真机问题） -->
+    <div class="errBox" if="{{ hasError }}">
+      <text class="errTitle">上次出错：{{ errTag }}</text>
+      <text class="errText">{{ errMsg }}</text>
+      <input type="button" class="errClear" value="知道了" onclick="onClearError" />
+    </div>
+
+    <!-- AB 版首次启动提示 -->
+    <div if="{{ showAbNotice }}" class="abMask">
+      <div class="abBox">
+        <text class="abTitle">提示</text>
+        <scroll class="abBody" scroll-y="{{ true }}">
+          <text class="abText">{{ abText }}</text>
+        </scroll>
+        <div class="abBtn {{ abCountdown > 0 ? 'disabled' : '' }}" onclick="onCloseAbNotice">
+          <text class="abBtnText">{{ abCountdown > 0 ? abCountdown + ' 秒后可关闭' : '我知道了' }}</text>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import session from '../../common/scripts/session.js'
+import diag from '../../common/scripts/diag.js'
+import abnotice from '../../common/scripts/abnotice.js'
+
+/**
+ * 解锁模式选择的门槛（重开次数）。
+ * 对应原版 config.ts 的 ModeLimit = 10：
+ * 没重开够这么多次时，点「重启人生」直接进经典模式。
+ */
+const MODE_UNLOCK_TIMES = 10
+
+let abNoticeCheckedThisRun = false
+
+export default {
+  private: {
+    timesText: '0 次',
+    talentText: '0 / 184',
+    achievementText: '0 / 165',
+    loading: false,
+    toastText: '',
+    profile: null,
+    hasError: false,
+    errTag: '',
+    errMsg: '',
+    showAbNotice: false,
+    abCountdown: 5,
+    abText: ''
+  },
+
+  /** AB 版首次启动提示：只弹一次，倒计时 5 秒 */
+  checkAbNotice() {
+    if (abNoticeCheckedThisRun) return
+    abNoticeCheckedThisRun = true
+
+    const that = this
+    abnotice.hasShown(function (shown) {
+      if (shown) return
+      that.abText = abnotice.NOTICE_TEXT
+      that.showAbNotice = true
+      that.startAbCountdown()
+    })
+  },
+
+  /** 5 秒倒计时，结束后按钮可点 */
+  startAbCountdown() {
+    const that = this
+    that.abCountdown = 5
+    this.abTimer = setInterval(function () {
+      that.abCountdown -= 1
+      if (that.abCountdown <= 0) {
+        clearInterval(that.abTimer)
+      }
+    }, 1000)
+  },
+
+  /** 关闭弹窗并写标记 */
+  onCloseAbNotice() {
+    if (this.abCountdown > 0) return
+    this.showAbNotice = false
+    abnotice.markShown()
+  },
+
+  onDestroy() {
+    if (this.abTimer) clearInterval(this.abTimer)
+  },
+
+  onInit() {
+    this.checkAbNotice()
+    this.loadProfile()
+    diag.lastError((e) => {
+      if (e && e.msg) {
+        this.hasError = true
+        this.errTag = e.tag
+        this.errMsg = e.msg
+      }
+    })
+  },
+
+  onShow() {
+    // 从其它页面返回时刷新摘要
+    this.loadProfile()
+  },
+
+  loadProfile() {
+    session.loadProfile((p) => {
+      this.profile = p
+      this.refresh()
+    })
+  },
+
+  refresh() {
+    const p = this.profile
+    if (!p) return
+    this.timesText = p.times + ' 次'
+    this.talentText = p.talents.length + ' / 184'
+    this.achievementText = p.achievements.length + ' / 165'
+  },
+
+  showToast(msg) {
+    const self = this
+    this.toastText = msg
+    if (this._toastTimer) clearTimeout(this._toastTimer)
+    this._toastTimer = setTimeout(function () {
+      self.toastText = ''
+      self._toastTimer = null
+    }, 1800)
+  },
+
+  /**
+   * 这三个页面用 push（不是 replace）。
+   *
+   * 手表左滑返回是系统手势，走的是页面栈，页面自己收不到滑动事件 ——
+   * 原来全用 replace，replace 会销毁主页，栈里只剩当前页，
+   * 左滑就无页可回、直接退出应用。
+   * 改成 push 后栈是 index -> 目标页，左滑 pop 回来即「返回主界面」。
+   */
+  /**
+   * 重启人生。
+   *
+   * 按原版 useRemake 的规则：
+   *   times < mode(10)  -> 直接进经典模式（抽天赋），不给选
+   *   times >= 10       -> 进模式选择页
+   * 也就是「名人模式要重开满 10 次才解锁」，这是原版的门槛。
+   */
+  onRestart() {
+    const times = (this.profile && this.profile.times) || 0
+    if (times < MODE_UNLOCK_TIMES) {
+      router.push({ uri: 'pages/draw' })
+      return
+    }
+    router.push({ uri: 'pages/mode' })
+  },
+
+  onAchievements() {
+    router.push({ uri: 'pages/achv' })
+  },
+
+  /** 设置页（原来这里是「关于」，现在关于挪到设置页最下面） */
+  onSettings() {
+    router.push({ uri: 'pages/settings' })
+  },
+
+  /** 退出应用 */
+  onExit() {
+    router.back()
+  },
+
+  onClearError() {
+    diag.clearLastError()
+    this.hasError = false
+    this.errTag = ''
+    this.errMsg = ''
+  }
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+/* 顶栏：左上角退出、右上角关于 */
+.topBar {
+  width: 364px;
+  height: 44px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+.iconBtn {
+  height: 44px;
+  background-color: #1E1E26;
+  border-radius: 22px;
+  width: 74px;
+  font-size: 19px;
+  color: #B8B8C4;
+}
+
+/* 标题 */
+.titleWrap {
+  width: 364px;
+  height: 108px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.title {
+  font-size: 46px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.subtitle {
+  font-size: 20px;
+  color: #7A7A88;
+  margin-top: 8px;
+}
+
+/* 两个主按钮 */
+.menu {
+  width: 364px;
+  flex-direction: column;
+  flex: 1;
+  justify-content: center;
+}
+.menuBtn {
+  width: 364px;
+  height: 78px;
+  background-color: #3D7EFF;
+  border-radius: 39px;
+  margin-bottom: 16px;
+  font-size: 28px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.menuBtn2 {
+  width: 364px;
+  height: 78px;
+  background-color: #24242C;
+  border-radius: 39px;
+  font-size: 26px;
+  color: #EDEDF0;
+  font-weight: bold;
+}
+
+/* 存档摘要 */
+
+
+
+.loading {
+  width: 364px;
+  height: 36px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 4px;
+}
+.loadingText {
+  font-size: 19px;
+  color: #3D7EFF;
+}
+
+/* 操作反馈 */
+.toast {
+  width: 364px;
+  height: 34px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 4px;
+}
+.toastText {
+  font-size: 18px;
+  color: #F59E0B;
+}
+
+/* 报错提示框：真机无法看日志，把错误显示在界面上 */
+.errBox {
+  width: 364px;
+  background-color: #2A1414;
+  border-radius: 14px;
+  flex-direction: column;
+  padding-left: 14px;
+  padding-right: 14px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  margin-top: 8px;
+}
+.errTitle {
+  font-size: 18px;
+  color: #FF6B6B;
+  font-weight: bold;
+}
+.errText {
+  width: 336px;
+  font-size: 16px;
+  color: #C89A9A;
+  margin-top: 4px;
+}
+.errClear {
+  width: 336px;
+  height: 36px;
+  background-color: #3A2020;
+  border-radius: 18px;
+  margin-top: 8px;
+  font-size: 18px;
+  color: #FF9B9B;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .topBar { height: 58px; }
+  .iconBtn { width: 82px; height: 58px; font-size: 23px; }
+  .titleWrap { height: 142px; }
+  .title { font-size: 54px; }
+  .subtitle { font-size: 25px; }
+  .menuBtn { height: 94px; font-size: 32px; }
+  .menuBtn2 { height: 94px; font-size: 32px; }
+}
+/* ===== AB 版提示弹窗 ===== */
+.abMask {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 432px;
+  height: 514px;
+  background-color: rgba(0, 0, 0, 0.86);
+  justify-content: center;
+  align-items: center;
+}
+.abBox {
+  width: 360px;
+  background-color: #1A1A22;
+  border-radius: 20px;
+  flex-direction: column;
+  padding: 20px;
+  border-width: 2px;
+  border-color: #3D7EFF;
+}
+.abTitle {
+  width: 320px;
+  font-size: 30px;
+  color: #FFFFFF;
+  font-weight: bold;
+  margin-bottom: 12px;
+  text-align: center;
+}
+.abBody {
+  flex-direction: column;
+  width: 320px;
+  height: 240px;
+}
+.abText {
+  width: 320px;
+  font-size: 20px;
+  color: #C8C8D4;
+  line-height: 32px;
+}
+.abBtn {
+  width: 320px;
+  height: 60px;
+  border-radius: 30px;
+  background-color: #3D7EFF;
+  justify-content: center;
+  align-items: center;
+  margin-top: 14px;
+}
+.disabled {
+  background-color: #2A2A34;
+}
+.abBtnText {
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+</style>

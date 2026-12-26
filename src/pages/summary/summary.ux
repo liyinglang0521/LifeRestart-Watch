@@ -1,0 +1,548 @@
+<template>
+  <div class="page">
+
+    <!-- 总分 -->
+    <div class="scoreBox">
+      <text class="scoreLabel">人生总评</text>
+      <text class="scoreNum">{{ score }}</text>
+      <text class="scoreRank">{{ rankText }}</text>
+    </div>
+
+    <!-- 七个维度：按稀有度着色 -->
+    <div class="judgeList">
+      <div class="jrow g0" if="{{ g0 === 0 }}">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g0 === 1 }}">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g0 === 2 }}">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g0 === 3 }}">
+        <text class="jname">{{ n0 }}</text>
+        <text class="jval">{{ v0 }}</text>
+        <text class="jlevel">{{ l0 }}</text>
+      </div>
+      <div class="jrow g0" if="{{ g1 === 0 }}">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g1 === 1 }}">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g1 === 2 }}">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g1 === 3 }}">
+        <text class="jname">{{ n1 }}</text>
+        <text class="jval">{{ v1 }}</text>
+        <text class="jlevel">{{ l1 }}</text>
+      </div>
+      <div class="jrow g0" if="{{ g2 === 0 }}">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g2 === 1 }}">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g2 === 2 }}">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g2 === 3 }}">
+        <text class="jname">{{ n2 }}</text>
+        <text class="jval">{{ v2 }}</text>
+        <text class="jlevel">{{ l2 }}</text>
+      </div>
+      <div class="jrow g0" if="{{ g3 === 0 }}">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g3 === 1 }}">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g3 === 2 }}">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g3 === 3 }}">
+        <text class="jname">{{ n3 }}</text>
+        <text class="jval">{{ v3 }}</text>
+        <text class="jlevel">{{ l3 }}</text>
+      </div>
+      <div class="jrow g0" if="{{ g4 === 0 }}">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g4 === 1 }}">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g4 === 2 }}">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g4 === 3 }}">
+        <text class="jname">{{ n4 }}</text>
+        <text class="jval">{{ v4 }}</text>
+        <text class="jlevel">{{ l4 }}</text>
+      </div>
+      <div class="jrow g0" if="{{ g5 === 0 }}">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g5 === 1 }}">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g5 === 2 }}">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g5 === 3 }}">
+        <text class="jname">{{ n5 }}</text>
+        <text class="jval">{{ v5 }}</text>
+        <text class="jlevel">{{ l5 }}</text>
+      </div>
+      <div class="jrow g0" if="{{ g6 === 0 }}">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+      <div class="jrow g1" if="{{ g6 === 1 }}">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+      <div class="jrow g2" if="{{ g6 === 2 }}">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+      <div class="jrow g3" if="{{ g6 === 3 }}">
+        <text class="jname">{{ n6 }}</text>
+        <text class="jval">{{ v6 }}</text>
+        <text class="jlevel">{{ l6 }}</text>
+      </div>
+    </div>
+
+    <!-- 底部：下一步（进入保留天赋页） -->
+    <div class="foot">
+      <input class="btnMain btnMainText" type="button" value="下一步" onclick="onAgain" />
+    </div>
+
+  </div>
+</template>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import loader from '../../common/scripts/loader.js'
+import session from '../../common/scripts/session.js'
+import diag from '../../common/scripts/diag.js'
+
+/** 维度名称（与原版 display.ts 一致） */
+const PROP_NAMES = {
+  charm: '颜值', intelligence: '智力', strength: '体质',
+  money: '家境', spirit: '快乐', age: '享年', summary: '总评'
+}
+
+/**
+ * 各维度的等级文案（照搬原版 display.ts 的 judges）。
+ * 智力/体质/享年有额外的修仙档位。
+ */
+const JUDGE_TEXTS = {
+  summary: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说'],
+  charm: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说'],
+  money: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说'],
+  spirit: ['地狱', '折磨', '不幸', '普通', '幸福', '极乐', '天命'],
+  intelligence: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说', '识海', '元神', '仙魂'],
+  strength: ['地狱', '折磨', '不佳', '普通', '优秀', '罕见', '逆天', '传说', '凝气', '筑基', '金丹', '元婴', '仙体'],
+  age: ['胎死腹中', '早夭', '少年', '盛年', '中年', '花甲', '古稀', '杖朝', '南山', '不老', '修仙', '仙寿']
+}
+
+/** 结算页展示顺序（与原版一致） */
+const JUDGE_KEYS = ['charm', 'intelligence', 'strength', 'money', 'spirit', 'age', 'summary']
+
+export default {
+  private: {
+    score: 0,
+    rankText: '',
+    n0: '', v0: 0, l0: '', g0: 0,
+    n1: '', v1: 0, l1: '', g1: 0,
+    n2: '', v2: 0, l2: '', g2: 0,
+    n3: '', v3: 0, l3: '', g3: 0,
+    n4: '', v4: 0, l4: '', g4: 0,
+    n5: '', v5: 0, l5: '', g5: 0,
+    n6: '', v6: 0, l6: '', g6: 0
+  },
+
+  onInit() {
+    loader.loadAll(['talents', 'achievements'], (data, err) => {
+      if (!data) {
+        diag.record('summary.loadData', new Error(loader.describeError(err)))
+        prompt.showToast({ message: '数据加载失败' })
+        router.replace({ uri: 'pages/index' })
+        return
+      }
+      diag.guard('summary.render', () => {
+        this.repo = require('../../common/scripts/repo.js').createRepo(data)
+        session.loadRun((run) => {
+          if (!run || !run.lifeProps) {
+            diag.record('summary.noRun', new Error('run=' + JSON.stringify(run)))
+            prompt.showToast({ message: '会话已过期' })
+            router.replace({ uri: 'pages/index' })
+            return
+          }
+          diag.guard('summary.render2', () => this.render(run), () => {
+            router.replace({ uri: 'pages/index' })
+          })
+        })
+      }, () => {
+        router.replace({ uri: 'pages/index' })
+      })
+    })
+  },
+
+  /**
+   * 渲染结算页。评分完全按原版：
+   *   分数 = floor(最高属性和 × 2 + 最高年龄 ÷ 2)   （core/state.ts 的 summary）
+   *   每个维度先算评级序号 judge()，再取稀有度 judgeGrade() 与文案。
+   */
+  render(run) {
+    const engine = require('../../common/scripts/engine.js')
+    // 整局数据留一份，onAgain 要靠 run.cheat 判断走哪条路
+    this.run = run
+    const h = run.lifeProps
+    const score = run.score !== undefined ? run.score : engine.summary({ props: { highest: h } })
+    this.score = score
+
+    const values = {
+      charm: h.charm, intelligence: h.intelligence, strength: h.strength,
+      money: h.money, spirit: h.spirit, age: h.age, summary: score
+    }
+    const names = ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6']
+    const vals = ['v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6']
+    const levels = ['l0', 'l1', 'l2', 'l3', 'l4', 'l5', 'l6']
+    const grades = ['g0', 'g1', 'g2', 'g3', 'g4', 'g5', 'g6']
+    const self = this
+
+    for (let i = 0; i < JUDGE_KEYS.length; i++) {
+      const key = JUDGE_KEYS[i]
+      const value = values[key]
+      const level = engine.judge(key, value)
+      const grade = engine.judgeGrade(key, level)
+      const texts = JUDGE_TEXTS[key] || JUDGE_TEXTS.summary
+      self[names[i]] = PROP_NAMES[key]
+      self[vals[i]] = value
+      self[levels[i]] = texts[level] || '传说'
+      self[grades[i]] = grade
+    }
+    this.rankText = self.l6
+
+    this.commitProfile(run, values)
+  },
+
+  /** 合并进存档：次数 +1、收集本局天赋、更新历史最好/最差 */
+  commitProfile(run, values) {
+    /*
+     * 开挂模式：完全不写存档。
+     *
+     * 要求是「不计入成就、不计入事件收集率、不计入天赋收集率」。
+     * 与其逐项排除，不如整段跳过 —— 存档一个字节都不动，
+     * 主页的次数 / 收集率自然也不会变。最省事也最不会漏。
+     */
+    if (run.cheat) return
+
+    session.loadProfile((profile) => {
+      const props = {
+        age: values.age,
+        charm: values.charm, intelligence: values.intelligence,
+        strength: values.strength, money: values.money, spirit: values.spirit
+      }
+      // 把本局收集到的事件与成就并入存档。
+      // 原来 events / achievements 直接沿用旧值，等于本局的收集结果全丢了 ——
+      // 表现就是「达成了成就，但主页一直显示 0」。
+      /*
+       * 按原版在【生成新 profile 之前】触发 END 时机的成就。
+       *
+       * 对应原版 core/game.ts 的 end()：
+       *     const ar = atr(Ao.End, state, profile)      ← 先用旧 profile 判定
+       *     const p = nextProfile(profile, ar.state)    ← 再把 times + 1
+       * 顺序不能反：END 里的 TMS>9 用的是「本次是第几局」，
+       * 必须先判定再递增（原版就是这个顺序）。
+       *
+       * 之前这里完全没做 END 判定，所以「既视感 / 孟婆愁 /
+       * 所有人都是我 / Rewrite」这 4 个重开成就永远解锁不了。
+       */
+      let endAchv = []
+      try {
+        endAchv = triggerEndAchievements(this.repo, profile, run)
+      } catch (e) {
+        diag.record('summary.endAchv', e)
+      }
+
+      const next = {
+        times: profile.times + 1,
+        // 锁定天赋在「保留天赋」页设置，这里先沿用存档里已有的
+        locked: profile.locked || null,
+        talents: union(profile.talents, run.chosen || []),
+        events: union(profile.events, run.runEvents || []),
+        achievements: union(union(profile.achievements, run.runAchievements || []), endAchv),
+        highest: profile.highest ? maxProps(props, profile.highest) : props,
+        lowest: profile.lowest ? minProps(props, profile.lowest) : props
+      }
+      session.saveProfile(next, () => {
+        // 存档已写好，保留天赋页会读取其中的 locked 与本次抽到的天赋
+        this.run = run
+      })
+    })
+  },
+
+  /** 下一步：进入保留天赋页 */
+  onAgain() {
+    /*
+     * 开挂模式不走保留天赋页。
+     *
+     * 两个原因：
+     *   1. 保留天赋是把 id 写进存档的 locked 字段，开挂模式不写存档；
+     *   2. 保留页只有 6 个位置，开挂模式可能选了几十个天赋，摆不下。
+     * 所以直接回主页，本局到此为止。
+     */
+    if (this.run && this.run.cheat) {
+      require('../../common/scripts/session.js').clearRun(() => {})
+      router.replace({ uri: 'pages/index' })
+      return
+    }
+    router.replace({ uri: 'pages/keep' })
+  }
+}
+
+/**
+ * 触发 END 时机的成就，返回新解锁的 id 数组。
+ *
+ * 对应原版 core/game.ts 的 end() 里那句 atr(Ao.End, state, profile)。
+ *
+ * 结算页手上只有 run（存的是普通对象），没有完整的 GameState，
+ * 而 triggerAchievements 需要 state.props / life / events / achievements。
+ * 所以这里用 run 里的数据拼一个「够用」的 state —— END 时机的成就
+ * 只用到 TMS（重开次数）和 AACH（累计成就），不依赖 props 的实时值，
+ * 拼出来的 state 足够判定。
+ */
+function triggerEndAchievements(repo, profile, run) {
+  const engine = require('../../common/scripts/engine.js')
+  const h = run.lifeProps || {}
+  const l = run.lowestProps || h
+
+  const hProps = {
+    age: h.age || 0,
+    charm: h.charm || 0, intelligence: h.intelligence || 0,
+    strength: h.strength || 0, money: h.money || 0, spirit: h.spirit || 0
+  }
+  const lProps = {
+    age: l.age || 0,
+    charm: l.charm || 0, intelligence: l.intelligence || 0,
+    strength: l.strength || 0, money: l.money || 0, spirit: l.spirit || 0
+  }
+
+  const state = {
+    props: { current: hProps, highest: hProps, lowest: lProps },
+    life: 0,
+    talents: run.chosen || [],
+    events: run.runEvents || [],
+    achievements: run.runAchievements || [],
+    talentTriggers: {}
+  }
+
+  // repo 由调用方传进来（结算页已经加载过 achievements 数据，不用重复读）
+  const res = engine.triggerAchievements(
+    'END', state, profile, repo.achievements(), repo.achievementsByOpportunity('END')
+  )
+  return res.triggers || []
+}
+
+function union(a, b) {
+  const out = a.slice()
+  for (let i = 0; i < b.length; i++) {
+    if (out.indexOf(b[i]) < 0) out.push(b[i])
+  }
+  return out
+}
+
+function maxProps(a, b) {
+  const out = {}
+  const keys = Object.keys(a)
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]
+    const bv = b[k] === undefined ? a[k] : b[k]
+    out[k] = Math.max(a[k], bv)
+  }
+  return out
+}
+
+function minProps(a, b) {
+  const out = {}
+  const keys = Object.keys(a)
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]
+    const bv = b[k] === undefined ? a[k] : b[k]
+    out[k] = Math.min(a[k], bv)
+  }
+  return out
+}
+</script>
+
+<style>
+/* 安全区：左右 34px，上下 36px；可用内容区 364 x 442 */
+.page {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  background-color: #0E0E12;
+  padding-left: 34px;
+  padding-right: 34px;
+  padding-top: 36px;
+  padding-bottom: 36px;
+}
+
+/* 总分 */
+.scoreBox {
+  width: 364px;
+  height: 86px;
+  background-color: #1A1A22;
+  border-radius: 16px;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.scoreLabel {
+  font-size: 16px;
+  color: #7A7A88;
+}
+.scoreNum {
+  font-size: 38px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+.scoreRank {
+  font-size: 17px;
+  color: #F59E0B;
+}
+
+/* 七个维度 */
+.judgeList {
+  width: 364px;
+  flex-direction: column;
+}
+.jrow {
+  width: 364px;
+  height: 36px;
+  border-radius: 10px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 14px;
+  padding-right: 14px;
+  margin-bottom: 5px;
+}
+.jname {
+  width: 70px;
+  font-size: 19px;
+  color: #EDEDF0;
+}
+.jval {
+  width: 110px;
+  font-size: 21px;
+  color: #FFFFFF;
+  font-weight: bold;
+  text-align: center;
+}
+.jlevel {
+  width: 130px;
+  font-size: 18px;
+  color: #FFFFFF;
+  text-align: right;
+}
+
+/* 稀有度配色（与其它页一致） */
+.g0 {
+  background-color: #22222A;
+  border-left-width: 4px;
+  border-left-color: #55555F;
+}
+.g1 {
+  background-color: #16305C;
+  border-left-width: 4px;
+  border-left-color: #3D7EFF;
+}
+.g2 {
+  background-color: #3D1A66;
+  border-left-width: 4px;
+  border-left-color: #A855F7;
+}
+.g3 {
+  background-color: #663D0A;
+  border-left-width: 4px;
+  border-left-color: #F59E0B;
+}
+
+/* 底部 */
+.foot {
+  width: 364px;
+  height: 56px;
+  margin-top: auto;
+}
+.btnMain {
+  width: 364px;
+  height: 56px;
+  background-color: #3D7EFF;
+  border-radius: 28px;
+}
+.btnMainText {
+  font-size: 23px;
+  color: #FFFFFF;
+  font-weight: bold;
+}
+
+/* 336×480 手环：432 设计宽对应约 617 高。查询单位为 dp。 */
+@media screen and (min-width: 150) and (max-width: 180) and (max-aspect-ratio: 3/4) {
+  .scoreBox { height: 108px; }
+  .scoreLabel { font-size: 20px; }
+  .scoreRank { font-size: 20px; }
+  .scoreNum { font-size: 44px; }
+  .jrow { height: 46px; }
+  .jname { font-size: 21px; }
+  .jlevel { font-size: 21px; }
+  .jval { font-size: 24px; }
+  .foot { height: 66px; }
+  .btnMain { height: 66px; }
+  .btnMainText { font-size: 26px; }
+}
+</style>
